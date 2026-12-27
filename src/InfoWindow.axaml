@@ -1,0 +1,19 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="UsageAnalyzer.InfoWindow" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Width="610" Height="625" MinWidth="420" MinHeight="330">
+  <Grid RowDefinitions="Auto,*,Auto">
+    <StackPanel Margin="24,20,24,15" Spacing="4">
+      <TextBlock x:Name="Headline" FontWeight="SemiBold" FontSize="23" MaxLines="2" TextWrapping="Wrap" />
+      <TextBlock x:Name="Summary" Classes="secondary" TextWrapping="Wrap" />
+    </StackPanel>
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel x:Name="Body" Spacing="12" Margin="24,0,24,6" />
+    </ScrollViewer>
+    <Border Grid.Row="2" Padding="24,15" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}">
+      <WrapPanel x:Name="Actions" Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button Classes="accent" Click="CloseClick" IsCancel="True" MinWidth="85"
+                HorizontalContentAlignment="Center" Content="Close" />
+      </WrapPanel>
+    </Border>
+  </Grid>
+</Window>

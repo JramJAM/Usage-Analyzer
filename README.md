@@ -1,0 +1,90 @@
+# JAM Usage Analyzer
+
+## Overview
+
+JAM Usage Analyzer shows how much work Codex recorded on this computer. Use it to find the projects with the most new input and output, compare models and reasoning levels, and see how much work ran in subagents.
+
+The app reads local session history without changing it. It works offline and needs no API key. It keeps usage figures and session metadata in memory while open. It does not save prompts or tool results, and it sends no session data anywhere.
+
+## Getting Started
+
+1. Open **JAM Usage Analyzer**. The first scan can take a few seconds.
+2. Start with **Projects**. The app shows the last seven calendar days, including today. Choose **All time** to include older activity.
+3. Select a project row to see exact counts. Choose **Filter to project** to keep that project selected as you switch views.
+4. Press **F5** or select the refresh button to pick up new activity.
+
+The examples below use fictional projects and sample counts.
+
+![Projects sorted by estimated share with daily main and subagent token counts](docs/screenshots/projects.png)
+
+## How to Use
+
+### Find the projects using the most allowance
+
+**Est. share** compares each row’s new input plus output with the same total across your current selection. For example, if Field Notes accounts for 20,000 of 50,000 new input and output tokens, its estimated share is 40%.
+
+Each new input token and each output token gets equal weight. Cached input gets zero weight in this estimate. **A 40% share does not mean the project spent 40% of your account limit.** Model costs and caching can affect actual usage. Clear the project filter to compare projects against one another again.
+
+The three cards summarize the selection. **Total tokens** includes all input and output. **New input + output** excludes cached input. **Subagent share** measures the percentage of total tokens used by delegated sessions. Hover over a card’s number or a bar in the activity chart for exact counts.
+
+### Compare models and reasoning levels
+
+Select **Models** to see how usage divides between models. Open a model row and choose **Filter to model**, then select **Reasoning** to compare the effort levels used with that model. Choose **All models** to clear the filter. A session can contribute to several rows if its settings changed.
+
+![Models compared by estimated share, new input, output, reasoning and total tokens](docs/screenshots/models.png)
+
+Select a column heading to sort by it. Select it again to reverse the order. Open a row to see its exact counts, model and effort combinations, and project folders. Cached input is already part of input, and reasoning tokens are already part of output. Adding either a second time would inflate the total.
+
+![Project details showing input, output, reasoning and delegation figures](docs/screenshots/details.png)
+
+### Check subagent overhead
+
+**Subagents** groups delegated work under its parent thread when the logs identify it. The table includes only threads with subagent activity. The cards and chart still cover all selected sessions.
+
+- **Main** and **Agents** show the two token counts.
+- **Agent share** divides subagent tokens by the thread total.
+- **Added** divides subagent tokens by main tokens. For 1,000 main tokens and 500 subagent tokens, the share is 33.3% and the added amount is 50%. A dash means there were no main tokens in the selection.
+
+These figures show recorded work. They cannot tell how much work the main thread would have done on its own.
+
+![Parent threads with their main tokens, subagent tokens and added percentages](docs/screenshots/subagents.png)
+
+Choose **Sessions** to see main and delegated sessions separately. Open a row for the session ID, parent information when available, and the time of the first and last usage records in the selection. Dates and times use your computer’s time zone.
+
+### Check recorded account usage
+
+Open **Data source** to see the last recorded account reading for each available time window. Check the logged time and reset time before using a reading. These figures cover the account, remain unchanged by the filters, and can be out of date. The sidebar shows one recent reading when there is room.
+
+### Choose a different history folder
+
+By default, the app looks in the Codex home folder set by `CODEX_HOME`, or in `.codex` under your user folder. It reads the `.jsonl` files inside `sessions` and `archived_sessions`.
+
+Use **Data source → Choose folder** to select a local Codex home folder or either history folder on its own. Choose **Use default** to switch back. The app returns to the default folder next time you start it.
+
+### Save a report
+
+Select **Export CSV**, choose a local folder, and save the file with a `.csv` extension. The file includes the current rows in their displayed order, with exact counts, timestamps and percentages. It omits full project paths and session IDs. Review project names and usage details before sharing the file.
+
+## System Requirements
+
+- A 64-bit x64 computer running Windows 10 or 11, or desktop Linux with X11 or Wayland.
+- Read access to local Codex session logs that contain token counts.
+- The portable build includes the .NET runtime. Linux needs desktop fonts and the usual system graphics libraries.
+
+## Installation
+
+Use the portable folder for your operating system. Keep the launcher and its lowercase `app` folder together.
+
+- On Windows, open **JAM Usage Analyzer.exe**.
+- On Linux, open **JAM Usage Analyzer**. If necessary, allow the file to run as a program in your file manager’s permissions settings.
+
+No installer or administrator access is required. The source repository has no published download yet.
+
+## Troubleshooting
+
+- **No session logs found** — Open **Data source**, check the folder, and choose a local Codex home or a history folder. A project’s source folder usually contains no Codex logs.
+- **No usage in this selection** — Choose **All time**, **All projects** and **All models**. Some logs have no token records. Refresh after Codex finishes a turn.
+- **Missing or skipped data** — Check the scan counts under **Data source**. Unreadable files, linked folders, incomplete records and missing history can affect results. Refresh after a file finishes writing.
+- **Unknown, Unassigned or Projectless** — A model or effort label may be missing. A session without a working folder is unassigned. Temporary Codex work folders are grouped under Projectless. Open a row to distinguish projects that share a folder name.
+- **Chart or account card missing** — Make the window taller. The app leaves room for the table in short windows.
+- **Totals differ from Codex** — The report covers local logs and the selected dates. Other computers, missing sessions and an older account reading can all affect the comparison.

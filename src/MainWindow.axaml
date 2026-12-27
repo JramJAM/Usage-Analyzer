@@ -1,0 +1,232 @@
+<Window x:Class="UsageAnalyzer.MainWindow" xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:UsageAnalyzer"
+    xmlns:chrome="using:Avalonia.Controls.Chrome" Title="JAM Usage Analyzer" Icon="/usage.png"
+    Width="1170" Height="810" MinWidth="720" MinHeight="515" WindowStartupLocation="CenterScreen">
+  <Window.Resources>
+    <StreamGeometry x:Key="ProjectsIcon">M1,5 Q1,3 3,3 H9 L12,6 H21 Q23,6 23,8 V19 Q23,21 21,21 H3 Q1,21 1,19 Z M3,5 V8 H21 L20,8 H11 L8,5 Z M3,10 V19 H21 V10 Z</StreamGeometry>
+    <StreamGeometry x:Key="ModelsIcon">M12,1 23,7 12,13 1,7 Z M5,7 12,11 19,7 12,3 Z M1,12 3,11 12,16 21,11 23,12 12,18 Z M1,17 3,16 12,21 21,16 23,17 12,23 Z</StreamGeometry>
+    <StreamGeometry x:Key="ReasoningIcon">M12,1 C13,8 15,10 22,11 C15,12 13,14 12,22 C11,14 9,12 2,11 C9,10 11,8 12,1 Z M8,11 L12,15 16,11 12,7 Z M20,0 Q20,4 24,4 Q20,4 20,8 Q20,4 16,4 Q20,4 20,0 Z</StreamGeometry>
+    <StreamGeometry x:Key="SubagentsIcon">M8,1 H16 V8 H13 V11 H20 V15 H23 V23 H15 V15 H18 V13 H6 V15 H9 V23 H1 V15 H4 V11 H11 V8 H8 Z M10,3 V6 H14 V3 Z M3,17 V21 H7 V17 Z M17,17 V21 H21 V17 Z</StreamGeometry>
+    <StreamGeometry x:Key="SessionsIcon">M12,1 A11,11 0 1 1 1,12 H3 A9,9 0 1 0 5,6 L8,9 H1 V2 L3.6,4.6 Q7,1 12,1 Z M11,6 H13 V12 L17,15 16,17 11,13 Z</StreamGeometry>
+    <StreamGeometry x:Key="SourceIcon">M12,1 C27,1 27,10 12,10 C-3,10 -3,1 12,1 Z M12,3 C2,3 2,8 12,8 C22,8 22,3 12,3 Z M1,6 H3 V12 C5,16 19,16 21,12 V6 H23 V18 C23,25 1,25 1,18 Z M3,15 V18 C5,22 19,22 21,18 V15 C17,18 7,18 3,15 Z</StreamGeometry>
+    <StreamGeometry x:Key="HelpIcon">M12,1 A11,11 0 1 1 11.99,1 Z M12,3 A9,9 0 1 0 12.01,3 Z M11,10 H13 V18 H11 Z M10.7,7 A1.3,1.3 0 1 0 13.3,7 A1.3,1.3 0 1 0 10.7,7 Z</StreamGeometry>
+    <StreamGeometry x:Key="RefreshIcon">M21,3 V11 H13 L16.5,7.5 A6.6,6.6 0 1 0 18.4,14 H21 A9.3,9.3 0 1 1 18.4,5.6 Z</StreamGeometry>
+    <StreamGeometry x:Key="ExportIcon">M11,2 H13 V13 L17,9 18.5,10.5 12,17 5.5,10.5 7,9 11,13 Z M2,15 H4 V20 H20 V15 H22 V22 H2 Z</StreamGeometry>
+    <StreamGeometry x:Key="TotalIcon">M2,20 V11 H6 V20 Z M10,20 V3 H14 V20 Z M18,20 V7 H22 V20 Z</StreamGeometry>
+    <StreamGeometry x:Key="FreshIcon">M13,1 3,14 H10 L9,23 21,9 H14 L16,1 Z</StreamGeometry>
+    <StreamGeometry x:Key="ArrowIcon">M4,1 14,11 4,21 2,19 10,11 2,3 Z</StreamGeometry>
+  </Window.Resources>
+  <Window.Styles>
+    <Style Selector="Grid.compact Border.metricCard">
+      <Setter Property="Padding" Value="10,11" />
+    </Style>
+    <Style Selector="Grid.compact Border.metricCard TextBlock.secondary">
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Grid.compact Border.metricCard PathIcon">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Grid.compact Button.sort">
+      <Setter Property="FontSize" Value="11" />
+    </Style>
+    <Style Selector="Grid.compact Button.row">
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="Border.mainBar"><Setter Property="Background" Value="{DynamicResource Chart}" /></Style>
+    <Style Selector="Border.agentBar"><Setter Property="Background" Value="{DynamicResource Agent}" /></Style>
+    <Style Selector="Button.sort">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Right" />
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Padding" Value="0,5" />
+    </Style>
+    <Style Selector="ListBoxItem">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+  </Window.Styles>
+  <Panel>
+    <Grid ColumnDefinitions="195,*" x:Name="Layout">
+      <Border Background="{DynamicResource Rail}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0" Padding="12,20,12,14">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="2,0,0,28">
+            <Image Source="/usage.png" Width="34" Height="34" />
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentInk}" Text="JAM" />
+              <TextBlock x:Name="AppName" FontWeight="SemiBold" FontSize="15" Text="Usage Analyzer" />
+            </StackPanel>
+          </StackPanel>
+          <StackPanel Grid.Row="1" Spacing="4">
+            <TextBlock Classes="secondary" FontSize="11" FontWeight="SemiBold" Margin="12,0,0,6" Text="BREAKDOWN" />
+            <Button x:Name="ProjectsButton" Classes="flat" Click="Navigate" AutomationProperties.Name="Projects">
+              <StackPanel Orientation="Horizontal" Spacing="12"><PathIcon Data="{StaticResource ProjectsIcon}" /><TextBlock Text="Projects" /></StackPanel>
+            </Button>
+            <Button x:Name="ModelsButton" Classes="flat" Click="Navigate" AutomationProperties.Name="Models">
+              <StackPanel Orientation="Horizontal" Spacing="12"><PathIcon Data="{StaticResource ModelsIcon}" /><TextBlock Text="Models" /></StackPanel>
+            </Button>
+            <Button x:Name="ReasoningButton" Classes="flat" Click="Navigate" AutomationProperties.Name="Reasoning">
+              <StackPanel Orientation="Horizontal" Spacing="12"><PathIcon Data="{StaticResource ReasoningIcon}" /><TextBlock Text="Reasoning" /></StackPanel>
+            </Button>
+            <Button x:Name="SubagentsButton" Classes="flat" Click="Navigate" AutomationProperties.Name="Subagents">
+              <StackPanel Orientation="Horizontal" Spacing="12"><PathIcon Data="{StaticResource SubagentsIcon}" /><TextBlock Text="Subagents" /></StackPanel>
+            </Button>
+            <Button x:Name="SessionsButton" Classes="flat" Click="Navigate" AutomationProperties.Name="Sessions">
+              <StackPanel Orientation="Horizontal" Spacing="12"><PathIcon Data="{StaticResource SessionsIcon}" /><TextBlock Text="Sessions" /></StackPanel>
+            </Button>
+          </StackPanel>
+          <StackPanel Grid.Row="2" Spacing="4">
+            <Border x:Name="LimitBox" Classes="card" Margin="0,0,0,12" Padding="12">
+              <StackPanel Spacing="5">
+                <TextBlock FontWeight="SemiBold" FontSize="13" x:Name="LimitTitle" Text="Account limit" />
+                <TextBlock x:Name="LimitUsed" FontSize="21" FontWeight="SemiBold" />
+                <ProgressBar x:Name="LimitBar" MinWidth="0" Width="NaN" Height="5" HorizontalAlignment="Stretch"
+                             CornerRadius="3" Margin="0,2,0,4" />
+                <TextBlock x:Name="LimitReset" Classes="secondary" FontSize="12" TextWrapping="Wrap" />
+                <TextBlock x:Name="LimitAt" Classes="secondary" FontSize="12" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+            <Button x:Name="SourceButton" Classes="flat" Click="SourceClick" AutomationProperties.Name="Data source">
+              <StackPanel Orientation="Horizontal" Spacing="12"><PathIcon Data="{StaticResource SourceIcon}" /><TextBlock Text="Data source" /></StackPanel>
+            </Button>
+            <Button x:Name="HelpButton" Classes="flat" Click="HelpClick" AutomationProperties.Name="How it works">
+              <StackPanel Orientation="Horizontal" Spacing="12"><PathIcon Data="{StaticResource HelpIcon}" /><TextBlock Text="How it works" /></StackPanel>
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+      <Grid x:Name="Main" Grid.Column="1" Margin="24,20,24,14" RowDefinitions="Auto,Auto,Auto,*,Auto">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="9" Margin="0,0,0,17">
+          <TextBlock x:Name="Heading" FontSize="27" FontWeight="SemiBold" />
+          <ComboBox x:Name="ProjectFilter" Grid.Column="1" Width="170" AutomationProperties.Name="Project" />
+          <ComboBox x:Name="ModelFilter" Grid.Column="2" Width="155" AutomationProperties.Name="Model" />
+          <ComboBox x:Name="RangeFilter" Grid.Column="3" Width="146" AutomationProperties.Name="Date range" />
+          <Button x:Name="RefreshButton" Grid.Column="4" Click="RefreshClick" ToolTip.Tip="Refresh from disk (F5)"
+                  AutomationProperties.Name="Refresh" Padding="10,7"><PathIcon Data="{StaticResource RefreshIcon}" /></Button>
+        </Grid>
+        <Grid Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="14" Margin="0,0,0,14">
+          <Border Grid.Column="0" Classes="card metricCard">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{StaticResource TotalIcon}" Foreground="{DynamicResource Chart}" />
+                  <TextBlock Text="Total tokens" FontWeight="Medium" />
+                </StackPanel>
+                <TextBlock x:Name="TotalNumber" Classes="metric" />
+                <TextBlock x:Name="TotalNote" Classes="secondary" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+          <Border Grid.Column="1" Classes="card metricCard">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{StaticResource FreshIcon}" Foreground="{DynamicResource Chart}" />
+                  <TextBlock Text="New input + output" FontWeight="Medium" />
+                </StackPanel>
+                <TextBlock x:Name="WeightNumber" Classes="metric" />
+                <TextBlock x:Name="WeightNote" Classes="secondary" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+          <Border Grid.Column="2" Classes="card metricCard">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{StaticResource SubagentsIcon}" Foreground="{DynamicResource Agent}" />
+                  <TextBlock Text="Subagent share" FontWeight="Medium" />
+                </StackPanel>
+                <TextBlock x:Name="AgentNumber" Classes="metric" />
+                <TextBlock x:Name="AgentNote" Classes="secondary" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+        </Grid>
+        <Border Grid.Row="2" Classes="card" Margin="0,0,0,14" x:Name="ActivityCard">
+          <Grid RowDefinitions="Auto,*,Auto">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="7">
+                <Border Background="{DynamicResource Chart}" CornerRadius="3" Width="10" Height="10" />
+                <TextBlock Classes="secondary" Text="Main" Margin="0,0,10,0" />
+                <Border Background="{DynamicResource Agent}" CornerRadius="3" Width="10" Height="10" />
+                <TextBlock Classes="secondary" Text="Subagents" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock Classes="h2" Text="Token activity" />
+                <TextBlock x:Name="ChartDates" Classes="secondary" />
+              </StackPanel>
+            </DockPanel>
+            <Grid Grid.Row="1" ColumnDefinitions="54,*" Margin="0,15,0,0">
+              <Grid RowDefinitions="*,*,*">
+                <TextBlock x:Name="AxisMax" Classes="secondary" FontSize="12" VerticalAlignment="Top" Margin="0,-7,0,0" />
+                <TextBlock x:Name="AxisHalf" Grid.Row="1" Classes="secondary" FontSize="12" />
+                <TextBlock Text="0" Grid.Row="2" Classes="secondary" FontSize="12" VerticalAlignment="Bottom" Margin="0,0,0,-6" />
+              </Grid>
+              <Grid Grid.Column="1">
+                <Border BorderThickness="0,1,0,1" BorderBrush="{DynamicResource Line}" />
+                <Border Height="1" VerticalAlignment="Center" Background="{DynamicResource Line}" />
+                <Grid x:Name="Bars" />
+              </Grid>
+            </Grid>
+            <Grid x:Name="Dates" Grid.Row="2" Margin="54,6,0,0" />
+          </Grid>
+        </Border>
+        <Border Grid.Row="3" Classes="card" Padding="0" ClipToBounds="True">
+          <Grid RowDefinitions="Auto,Auto,*">
+            <DockPanel Margin="17,11,16,8">
+              <Button DockPanel.Dock="Right" x:Name="ExportButton" Click="ExportClick" Padding="10,5" FontSize="13">
+                <StackPanel Orientation="Horizontal" Spacing="7"><PathIcon Data="{StaticResource ExportIcon}" Width="14" Height="14" /><TextBlock Text="Export CSV" /></StackPanel>
+              </Button>
+              <TextBlock x:Name="TableTitle" Classes="h2" />
+            </DockPanel>
+            <Border Grid.Row="1" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="17,0,17,4">
+              <Grid ColumnDefinitions="2.15*,1.4*,*,*,*,1.08*,21">
+                <Button x:Name="Sort0" Grid.Column="0" Classes="sort" Click="SortClick" HorizontalContentAlignment="Left" />
+                <Button x:Name="Sort1" Grid.Column="1" Classes="sort" Click="SortClick" />
+                <Button x:Name="Sort2" Grid.Column="2" Classes="sort" Click="SortClick" />
+                <Button x:Name="Sort3" Grid.Column="3" Classes="sort" Click="SortClick" />
+                <Button x:Name="Sort4" Grid.Column="4" Classes="sort" Click="SortClick" />
+                <Button x:Name="Sort5" Grid.Column="5" Classes="sort" Click="SortClick" />
+              </Grid>
+            </Border>
+            <ListBox x:Name="Rows" Grid.Row="2" Background="Transparent" BorderThickness="0" Padding="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Breakdown rows">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="local:DisplayRow">
+                  <Button Classes="flat row" Padding="17,8" CornerRadius="0" Click="RowClick" HorizontalContentAlignment="Stretch"
+                          AutomationProperties.Name="{Binding Source.Description}">
+                    <Grid ColumnDefinitions="2.15*,1.4*,*,*,*,1.08*,21">
+                      <StackPanel VerticalAlignment="Center" Margin="0,0,9,0">
+                        <TextBlock Text="{Binding Source.Name}" FontWeight="SemiBold" ToolTip.Tip="{Binding Source.Name}" />
+                        <TextBlock Text="{Binding Source.Note}" Classes="secondary" FontSize="12" />
+                      </StackPanel>
+                      <Grid Grid.Column="1" ColumnDefinitions="*,55">
+                        <ProgressBar Value="{Binding Bar}" Height="6" MinWidth="0" Width="NaN" HorizontalAlignment="Stretch"
+                                     Foreground="{DynamicResource Chart}" Background="{DynamicResource Line}" CornerRadius="3" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding Share}" HorizontalAlignment="Right" FontWeight="SemiBold" FontSize="13" />
+                      </Grid>
+                      <TextBlock Grid.Column="2" HorizontalAlignment="Right" Text="{Binding Cell2}" />
+                      <TextBlock Grid.Column="3" HorizontalAlignment="Right" Text="{Binding Cell3}" />
+                      <TextBlock Grid.Column="4" HorizontalAlignment="Right" Text="{Binding Cell4}" />
+                      <TextBlock Grid.Column="5" HorizontalAlignment="Right" Text="{Binding Cell5}" FontWeight="SemiBold" />
+                      <PathIcon Grid.Column="6" HorizontalAlignment="Right" Data="{StaticResource ArrowIcon}" Width="7" Height="11" Foreground="{DynamicResource Muted}" />
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel Grid.Row="2" x:Name="Empty" VerticalAlignment="Center" Margin="12,0" Spacing="5">
+              <TextBlock x:Name="EmptyTitle" Classes="h2" HorizontalAlignment="Center" />
+              <TextBlock x:Name="EmptyNote" Classes="secondary" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+            </StackPanel>
+          </Grid>
+        </Border>
+        <Grid Grid.Row="4" ColumnDefinitions="*,Auto" Margin="1,10,0,0" ColumnSpacing="10">
+          <TextBlock Classes="secondary" x:Name="Method" FontSize="12" TextWrapping="Wrap" />
+          <TextBlock Grid.Column="1" Classes="secondary" FontSize="12" x:Name="Status" />
+        </Grid>
+      </Grid>
+      <ProgressBar Grid.Column="1" x:Name="Loading" IsVisible="False" Height="3" VerticalAlignment="Top" IsIndeterminate="True" />
+    </Grid>
+    <Border x:Name="LicenseTarget" HorizontalAlignment="Left" VerticalAlignment="Top"
+            Width="8" Height="8" UseLayoutRounding="False" Background="Transparent" chrome:WindowDecorationProperties.ElementRole="User"
+            Focusable="False" IsHitTestVisible="True" ZIndex="1" />
+  </Panel>
+</Window>

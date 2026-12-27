@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>JAM Usage Analyzer</AssemblyName>
+    <RootNamespace>UsageAnalyzer</RootNamespace>
+    <ApplicationIcon>../assets/usage.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Company>JramJAM</Company>
+    <Product>JAM Usage Analyzer</Product>
+    <Copyright>Copyright (C) 2026 JramJAM</Copyright>
+  </PropertyGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="../assets/usage.png" Link="usage.png" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Wayland" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <InternalsVisibleTo Include="UsageAnalyzer.Tests" />
+    <AssemblyMetadata Include="License" Value="MIT + Commons Clause" />
+    <EmbeddedResource Include="../LICENSE" LogicalName="UsageAnalyzer.License" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,89 @@
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="UsageAnalyzer.App" RequestedThemeVariant="Default" Name="JAM Usage Analyzer">
+  <Application.Styles>
+    <FluentTheme />
+    <Style Selector="Window">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Background" Value="{DynamicResource Workspace}" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+    <Style Selector="TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.secondary">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="TextBlock.h2">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="16" />
+    </Style>
+    <Style Selector="TextBlock.metric">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="29" />
+      <Setter Property="Margin" Value="0,3,0,1" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource Surface}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="18,14" />
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="PathIcon">
+      <Setter Property="Width" Value="16" />
+      <Setter Property="Height" Value="16" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.flat">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="MinHeight" Value="40" />
+    </Style>
+    <Style Selector="Button.chosen">
+      <Setter Property="Background" Value="{DynamicResource Selected}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentInk}" />
+    </Style>
+  </Application.Styles>
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="Workspace">#F5F7FA</SolidColorBrush>
+          <SolidColorBrush x:Key="Surface">#FFFFFF</SolidColorBrush>
+          <SolidColorBrush x:Key="Rail">#EDF1F6</SolidColorBrush>
+          <SolidColorBrush x:Key="Line">#DFE4EB</SolidColorBrush>
+          <SolidColorBrush x:Key="Muted">#506076</SolidColorBrush>
+          <SolidColorBrush x:Key="Selected">#180068BD</SolidColorBrush>
+          <SolidColorBrush x:Key="Agent">#008578</SolidColorBrush>
+          <SolidColorBrush x:Key="Chart">#3975DA</SolidColorBrush>
+          <SolidColorBrush x:Key="AccentInk">#1056A8</SolidColorBrush>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="Workspace">#15181F</SolidColorBrush>
+          <SolidColorBrush x:Key="Surface">#20242D</SolidColorBrush>
+          <SolidColorBrush x:Key="Rail">#1A1E26</SolidColorBrush>
+          <SolidColorBrush x:Key="Line">#343A46</SolidColorBrush>
+          <SolidColorBrush x:Key="Muted">#ABB6CA</SolidColorBrush>
+          <SolidColorBrush x:Key="Selected">#274D8BFF</SolidColorBrush>
+          <SolidColorBrush x:Key="Agent">#54D9BD</SolidColorBrush>
+          <SolidColorBrush x:Key="Chart">#6A9BFF</SolidColorBrush>
+          <SolidColorBrush x:Key="AccentInk">#99BEFF</SolidColorBrush>
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>
