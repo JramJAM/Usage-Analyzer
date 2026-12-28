@@ -41,10 +41,13 @@ jobs:
           for project in src/UsageAnalyzer.csproj tests/UsageAnalyzer.Tests.csproj; do
             dotnet list "$project" package --outdated --no-restore | tee -a "$GITHUB_STEP_SUMMARY"
           done
-          for action in actions/checkout actions/setup-dotnet; do
-            latest=$(gh api "repos/$action/releases/latest" --jq .tag_name)
+          for action in actions/checkout actions/setup-dotnet actions/dependency-review-action github/codeql-action; do
+            # CodeQL also publishes CLI bundle releases in the same repository.
+            latest=$(gh api "repos/$action/releases?per_page=30" --jq \
+              '[.[] | select(.draft == false and .prerelease == false and (.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$")))][0].tag_name')
+            test -n "$latest"
             sha=$(gh api "repos/$action/commits/$latest" --jq .sha)
-            if ! git grep -qF "uses: $action@$sha" -- .github; then
+            if git grep -hF "uses: $action" -- .github | grep -vF "@$sha"; then
               echo "Review $action $latest ($sha)" | tee -a "$GITHUB_STEP_SUMMARY"
             fi
           done

@@ -64,9 +64,10 @@ removed from the source. Use a clean checkout for a fresh distribution.
 
 ## Run the automation locally
 
-This repository is private. Keep GitHub Actions disabled in repository
-settings while visibility is private, internal or uncertain. Dependabot
-alerts use the dependency graph. Leave runner-based Dependabot updates off.
+Disable Actions before making the repository private or internal. Keep
+Actions disabled if visibility is uncertain. Dependabot alerts use the
+dependency graph. Runner-based Dependabot updates cannot use the same
+job visibility checks, so the weekly workflow reports updates instead.
 To check both platforms, run each command in its own native environment
 at the same revision. Use a Windows desktop session and Linux with Xvfb.
 
@@ -93,11 +94,18 @@ packages aligned. Refresh both lock files with a test project restore using
 ## GitHub automation
 
 Every job requires the original repository and explicit public visibility.
-If the project ever becomes public, a maintainer must also enable Actions
-before workflows can run. Desktop checks cover main pushes, pull requests,
+Use standard hosted runners, read-only default permissions and full commit
+pins for GitHub-owned actions. Desktop checks cover main pushes, pull requests,
 manual development builds and weekly audits. Weekly and manual runs report
 NuGet and pinned action updates. Development packages expire with the runner.
 There are no Actions artifact uploads or dependency caches.
+
+Security checks run CodeQL on C#, Python and Actions workflows on main
+pushes, pull requests, manual requests and a weekly schedule. The C# scan
+builds the test project and application with the committed lock files.
+Pull requests also check newly introduced dependencies for vulnerabilities.
+Review alerts under Security. Secret scanning and push protection are
+repository settings independent of the workflow files.
 
 Only a newly pushed YYYYMMDD tag at the tip of main starts publication.
 Never push a tag for testing. The workflow uploads both verified packages
