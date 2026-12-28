@@ -1,0 +1,35 @@
+name: Verify desktop
+description: Test and package the native application without an Actions cache
+outputs:
+  path:
+    description: Checked archive
+    value: ${{ steps.verify.outputs.package }}
+  digest:
+    description: SHA-256 of the checked archive
+    value: ${{ steps.verify.outputs.sha256 }}
+runs:
+  using: composite
+  steps:
+  - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+    with:
+      dotnet-version: '10.0.x'
+      cache: false
+  - name: Install virtual display
+    if: runner.os == 'Linux'
+    shell: bash
+    run: |
+      sudo apt-get update
+      sudo apt-get install -y xvfb xauth libice6 libsm6 libfontconfig1 libx11-6
+  - name: Test and verify portable package
+    id: verify
+    shell: bash
+    run: |
+      args=()
+      if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_EVENT_NAME" == push ]]; then
+        args=(--tag "$GITHUB_REF_NAME")
+      fi
+      if [[ "$RUNNER_OS" == Linux ]]; then
+        env -u WAYLAND_DISPLAY xvfb-run -a python3 scripts/verify.py "${args[@]}"
+      else
+        python scripts/verify.py "${args[@]}"
+      fi

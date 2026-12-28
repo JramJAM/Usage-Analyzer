@@ -61,3 +61,49 @@ its screenshots, the license and third-party notices. Close the running
 copy before rebuilding. The script replaces files it generates and leaves
 other files in place, including any old screenshots that have since been
 removed from the source. Use a clean checkout for a fresh distribution.
+
+## Run the automation locally
+
+This repository is private. Keep GitHub Actions disabled in repository
+settings while visibility is private, internal or uncertain. Dependabot
+alerts use the dependency graph. Leave runner-based Dependabot updates off.
+To check both platforms, run each command in its own native environment
+at the same revision. Use a Windows desktop session and Linux with Xvfb.
+
+```powershell
+py -3 scripts/verify.py
+```
+
+```sh
+env -u WAYLAND_DISPLAY xvfb-run -a python3 scripts/verify.py
+```
+
+The script audits direct and transitive NuGet packages during locked
+restore, treats build warnings as errors, runs headless and native tests,
+and packages a fresh build. It checks the extracted files, executable
+permissions, startup and a simulated upgrade with a user file. Find the
+development archives in `dist/packages/` and SHA-256 values in the log.
+The installed copy in `dist/windows/` or `dist/linux/` stays untouched.
+
+For dependency maintenance, run `dotnet list tests/UsageAnalyzer.Tests.csproj
+package --outdated` and repeat for `src/UsageAnalyzer.csproj`. Keep Avalonia
+packages aligned. Refresh both lock files with a test project restore using
+`--force-evaluate` and review their changes before running the checks again.
+
+## GitHub automation
+
+Every job requires the original repository and explicit public visibility.
+If the project ever becomes public, a maintainer must also enable Actions
+before workflows can run. Desktop checks cover main pushes, pull requests,
+manual development builds and weekly audits. Weekly and manual runs report
+NuGet and pinned action updates. Development packages expire with the runner.
+There are no Actions artifact uploads or dependency caches.
+
+Only a newly pushed YYYYMMDD tag at the tip of main starts publication.
+Never push a tag for testing. The workflow uploads both verified packages
+directly to a new draft, compares downloads, includes checksums in the
+notes, publishes and checks downloads again. GitHub asset names use dots
+for spaces. A failure before publication can leave a draft. Inspect it
+before recovery. Existing releases and same-day replacements require
+manual review to protect other assets. A failed post-publication check
+requires investigation because the release is already visible.
