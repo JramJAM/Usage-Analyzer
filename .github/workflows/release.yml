@@ -32,8 +32,8 @@ jobs:
           tag="$GITHUB_REF_NAME"
           python3 -c 'import datetime, sys; datetime.date.fromisoformat(sys.argv[1])' "$tag"
           repo="repos/$GITHUB_REPOSITORY"
-          test "$(gh api "$repo/commits/main" --jq .sha)" = "$GITHUB_SHA"
-          test "$(gh api "$repo/commits/tags/$tag" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "$repo/commits/refs/heads/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "$repo/commits/refs/tags/$tag" --jq .sha)" = "$GITHUB_SHA"
           existing=$(gh api --paginate "$repo/releases" --jq ".[] | select(.tag_name == \"$tag\") | .id")
           test -z "$existing"
           id=$(gh api "$repo/releases" -f tag_name="$tag" -f name="$tag" -f target_commitish="$GITHUB_SHA" -F draft=true -F generate_release_notes=true --jq .id)
@@ -69,10 +69,12 @@ jobs:
           SHA256: ${{ steps.package.outputs.digest }}
         run: |
           name=$(basename "$ARCHIVE" | tr ' ' '.')
+          interpreter=python3
+          if [[ "$RUNNER_OS" == Windows ]]; then interpreter=python; fi
           url="https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$DRAFT/assets?name=$name"
           id=$(curl --fail --silent --show-error -H "Authorization: Bearer $GH_TOKEN" \
             -H 'Content-Type: application/octet-stream' --data-binary "@$ARCHIVE" "$url" |
-            python -c 'import json, sys; print(json.load(sys.stdin)["id"])')
+            "$interpreter" -c 'import json, sys; print(json.load(sys.stdin)["id"])')
           gh api "repos/$GITHUB_REPOSITORY/releases/assets/$id" -H 'Accept: application/octet-stream' > downloaded
           echo "$SHA256  downloaded" | sha256sum --check
 
@@ -97,7 +99,7 @@ jobs:
           tag="$GITHUB_REF_NAME"
           repo="repos/$GITHUB_REPOSITORY"
           url="$repo/releases/$DRAFT"
-          test "$(gh api "$repo/commits/tags/$tag" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "$repo/commits/refs/tags/$tag" --jq .sha)" = "$GITHUB_SHA"
           gh api "$url" > draft.json
           jq -e --arg tag "$tag" '.draft and .tag_name == $tag and (.assets | length == 2)' draft.json
           for name in "JAM.Usage.Analyzer-Windows-$tag.zip" "JAM.Usage.Analyzer-Linux-$tag.tar.gz"; do
