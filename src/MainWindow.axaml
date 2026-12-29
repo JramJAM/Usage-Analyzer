@@ -254,7 +254,13 @@
           </Panel>
           <Button x:Name="RefreshButton" Grid.Column="4" Click="RefreshClick" ToolTip.Tip="Refresh from disk (F5)"
                   AutomationProperties.Name="Refresh" Padding="10,4"><PathIcon Data="{StaticResource RefreshIcon}" /></Button>
-          <Button x:Name="PaletteButton" Grid.Column="6" Classes="bare" Height="28" Click="OpenPalettes"
+          <Button x:Name="AppearanceButton" Grid.Column="6" Classes="bare" Height="28" Click="SwitchAppearance">
+            <Panel>
+              <PathIcon x:Name="Sun" Data="{StaticResource SunIcon}" />
+              <PathIcon x:Name="Moon" Data="{StaticResource MoonIcon}" />
+            </Panel>
+          </Button>
+          <Button x:Name="PaletteButton" Grid.Column="7" Classes="bare" Height="28" Click="OpenPalettes"
                   AutomationProperties.Name="Color themes" ToolTip.Tip="Color themes">
             <Viewbox Width="19" Height="19" IsHitTestVisible="False">
               <Canvas Width="24" Height="24">
@@ -264,12 +270,6 @@
                       Data="M4.9,12 a1.6,1.6 0 1 0 3.2,0 a1.6,1.6 0 1 0 -3.2,0 M7.4,7.5 a1.6,1.6 0 1 0 3.2,0 a1.6,1.6 0 1 0 -3.2,0 M12.4,6.8 a1.6,1.6 0 1 0 3.2,0 a1.6,1.6 0 1 0 -3.2,0 M16.4,10 a1.6,1.6 0 1 0 3.2,0 a1.6,1.6 0 1 0 -3.2,0" />
               </Canvas>
             </Viewbox>
-          </Button>
-          <Button x:Name="AppearanceButton" Grid.Column="7" Classes="bare" Height="28" Click="SwitchAppearance">
-            <Panel>
-              <PathIcon x:Name="Sun" Data="{StaticResource SunIcon}" />
-              <PathIcon x:Name="Moon" Data="{StaticResource MoonIcon}" />
-            </Panel>
           </Button>
           <Button x:Name="SourceButton" Grid.Column="8" Classes="bare" Click="SourceClick"
                   ToolTip.Tip="Data source and recorded account limits" AutomationProperties.Name="Data source">

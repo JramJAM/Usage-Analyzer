@@ -100,7 +100,7 @@ public partial class MainWindow
         Dispatcher.UIThread.Post(() =>
         {
             if (IsVisible && !OwnedWindows.OfType<LicenseWindow>().Any())
-                _ = new LicenseWindow().ShowDialog(this);
+                _ = new LicenseWindow().ShowThemedDialog(this);
         });
     }
 }

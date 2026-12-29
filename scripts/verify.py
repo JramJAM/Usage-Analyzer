@@ -29,6 +29,9 @@ def check_package(work, system, version):
     # Only unpack the archive just created from assemble's allowlist.
     shutil.unpack_archive(archive, extracted)
     copy = extracted / NAME
+    themes = Path("app") / "JAM Themes.json"
+    if (copy / themes).read_bytes() != (ROOT / "assets" / themes.name).read_bytes():
+        raise SystemExit("Packaged themes differ from the source collection")
     expected = {p.relative_to(folder) for p in folder.rglob("*") if p.is_file()}
     actual = {p.relative_to(copy) for p in extracted.rglob("*") if p.is_file()}
     if actual != expected or not windows and not os.access(copy / launcher, os.X_OK):
@@ -43,10 +46,13 @@ def check_package(work, system, version):
         if target != copy:
             target.mkdir(parents=True)
             (target / launcher).write_bytes(b"old")
-            sentinel = target / "preserve.txt"
-            sentinel.write_bytes(b"keep")
+            (target / "app").mkdir()
+            (target / themes).write_bytes(b"old themes")
+            sentinels = (target / "preserve.txt", target / "app" / "personal.json")
+            for sentinel in sentinels:
+                sentinel.write_bytes(b"keep")
             install(copy, launcher, target)
-            if sentinel.read_bytes() != b"keep":
+            if any(sentinel.read_bytes() != b"keep" for sentinel in sentinels):
                 raise SystemExit("Upgrade changed user files")
         for relative in expected:
             if not filecmp.cmp(folder / relative, target / relative, shallow=False):

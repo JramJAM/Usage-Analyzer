@@ -25,6 +25,23 @@ only the dark-mode images referenced in the manual into `docs/screenshots/`.
 To open the desktop app from source, run
 `dotnet run --project src/UsageAnalyzer.csproj` in a graphical session.
 
+## Check appearance and theme files
+
+The Windows and Linux builds embed the same tracked `assets/JAM Themes.json`
+and include a byte-identical standalone copy at `app/JAM Themes.json`.
+Keep both synchronized with the canonical Theme Builder asset. The picker
+uses the embedded data to initialize an independent collection under
+`JAM Usage Analyzer/appearance-v2/` in local application data on Windows
+or the XDG configuration directory on Linux. The versioned directory
+isolates older catalogs. Only a legacy built-in mode can carry over.
+Keep this directory name stable across upgrades.
+
+The suite checks a first upgrade, a second launch, removal, custom records,
+preview sorting, metadata, conflicts, validation and each export format.
+For an interoperability check, open the exported JSON files in Theme Builder.
+A combined pair should open light first. Import the split files into a
+separate empty collection and check that the pair links again.
+
 ## Build a portable copy
 
 On Windows, run the following command in PowerShell.

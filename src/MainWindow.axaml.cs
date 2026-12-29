@@ -49,8 +49,16 @@ public partial class MainWindow : Window
         };
         AppearanceButton.AddHandler(PointerReleasedEvent, (_, e) =>
         {
-            resetOnClick = e.KeyModifiers == KeyModifiers.Shift;
+            resetOnClick = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
             Avalonia.Threading.Dispatcher.UIThread.Post(() => resetOnClick = false);
+        }, RoutingStrategies.Tunnel);
+        AppearanceButton.AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e.Key is Key.Enter or Key.Space && e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+            {
+                e.Handled = true;
+                ChangeAppearance(reset: true);
+            }
         }, RoutingStrategies.Tunnel);
         InstallLicenseCorner();
         folder = defaultHome;
@@ -167,7 +175,7 @@ public partial class MainWindow : Window
     {
         var app = (App)Application.Current!;
         app.RefreshPalettes(reload: true);
-        await new PalettePicker(app).ShowDialog(this);
+        await new PalettePicker(app).ShowThemedDialog(this);
         PaletteButton.Focus();
     }
 
@@ -199,15 +207,18 @@ public partial class MainWindow : Window
         Sun.IsVisible = !dark;
         var app = (App)Application.Current!;
         UpdateBackdrop();
-        AppearanceButton.IsEnabled = !app.HighContrast;
         var selected = app.SelectedPalette;
         var partner = selected == null ? null : app.Palettes.Partner(selected);
-        string action = app.HighContrast ? "System contrast theme is active" :
-            partner != null ? $"Switch to {partner.Name} ({partner.Mode})" :
-            dark ? "Switch to light mode" : "Switch to dark mode";
+        string source = app.HighContrast ? "system high contrast" : selected?.Name ??
+            (app.PreferredMode == ThemeVariant.Default ? "System Default" : "Manual");
+        string label = $"App appearance: {(dark ? "Dark" : "Light")} ({source})";
+        string target = partner != null ? $"{partner.Name} ({partner.Mode})" : dark ? "light mode" : "dark mode";
+        string help = $"Click to switch to {target}. Right-click or Shift-click to restore System Default." +
+            (app.HighContrast ? " High contrast takes priority." : "");
         ToolTip.SetTip(PaletteButton, selected == null ? "Color themes" : $"Color themes · {selected.Name} ({selected.Mode})");
-        ToolTip.SetTip(AppearanceButton, action + ". Right-click or Shift-click to restore System Default.");
-        AutomationProperties.SetName(AppearanceButton, action);
+        ToolTip.SetTip(AppearanceButton, $"{label}\n{help}");
+        AutomationProperties.SetName(AppearanceButton, label);
+        AutomationProperties.SetHelpText(AppearanceButton, help);
     }
 
     private void ToggleInspector(object? sender, RoutedEventArgs e)

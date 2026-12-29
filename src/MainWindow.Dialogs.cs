@@ -66,7 +66,7 @@ public partial class MainWindow
             }
             finally { choose.IsEnabled = true; }
         };
-        await dialog.ShowDialog(this);
+        await dialog.ShowThemedDialog(this);
         if (next != null && IsVisible)
         {
             folder = next;
@@ -81,14 +81,14 @@ public partial class MainWindow
         void Explain(string title, string description) => dialog.Card(title).Children.Add(Label(description));
         Explain("Chart View", "Choose a token count to change the line and the ranked bars. Point to the line or focus it and press Left or Right for exact counts. Choose Today for hourly totals. Open a bar for details.");
         Explain("Power View", "Use Alt+1 through Alt+5 to open a report. Select a column to sort and use the arrow keys to inspect rows. Press Enter or double-click a row for full details.");
-        Explain("Color themes", "Select the palette beside the sun or moon. Choose a card to apply it. Themes you add or remove are shared with JAM Theme Builder. Right-click the sun or moon to restore System Default.");
+        Explain("Color themes", "Select the palette beside the sun or moon. Preview with a card’s sun or moon, then select the card to apply it. Use Add/remove themes to import or export JSON files. Right-click or Shift-click the toolbar sun or moon to restore System Default.");
         Explain("Inspector and activity", "Drag the inspector divider or focus it and use Left or Right. Select a linked session for details about its work in the current row. On large windows the seven-day grid compares daily totals across rows.");
         Explain("Estimated share", "Each row’s new input plus output is divided by the same total for your selection. Each token has equal weight. This helps compare projects, but actual allowance use can vary by model, caching and other factors.");
         Explain("Token counts", "Total tokens include all input and output. Cached input is part of input. Reasoning tokens are part of output. New input is what remains after subtracting cached input. Unknown means the log did not specify a model or effort.");
         Explain("Subagent overhead", "Subagent share is the portion of total tokens used by delegated sessions. Added compares their tokens to the main thread’s tokens. A dash means there were no main tokens in the selection. This comparison cannot tell how much work the main thread would have done alone.");
         Explain("Local history", "Dates follow your computer’s time zone. A project is the session’s working folder. Delegated work follows its parent project when available. Press F5 to read new records. Missing or incomplete logs can affect totals.");
         Explain("Privacy and account limits", "The app reads local usage records without sending logs anywhere. Data source shows the last recorded account limits, which can be stale. CSV exports include names, times and usage figures. Review them before sharing.");
-        await dialog.ShowDialog(this);
+        await dialog.ShowThemedDialog(this);
     }
 
     private void SelectRow(object? sender, SelectionChangedEventArgs e)
@@ -155,7 +155,7 @@ public partial class MainWindow
         PopulateDetails(row, view, dialog);
         if (CanFilter(row, view))
             dialog.AddAction(FilterTitle(view)).Click += (_, _) => { FilterTo(row, view); dialog.Close(); };
-        await dialog.ShowDialog(this);
+        await dialog.ShowThemedDialog(this);
     }
 
     private void PopulateDetails(Breakdown row, Section view, InfoWindow? dialog = null)
@@ -265,6 +265,6 @@ public partial class MainWindow
     {
         var dialog = new InfoWindow(title, title, "") { Height = 330 };
         dialog.Body.Children.Add(Label(message));
-        await dialog.ShowDialog(this);
+        await dialog.ShowThemedDialog(this);
     }
 }

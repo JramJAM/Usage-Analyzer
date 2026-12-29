@@ -23,6 +23,7 @@ internal sealed class AppPalette
     internal string Name { get; }
     internal string Description { get; }
     internal bool Dark { get; }
+    internal double ScrimOpacity { get; }
     internal string Mode => Dark ? "Dark" : "Light";
     internal string Color(string role) => Swatch(Record["roles"]![role]!.GetValue<string>());
 
@@ -89,13 +90,39 @@ internal sealed class AppPalette
             if (item["treatments"] is not JsonObject legacy) throw new InvalidDataException();
             CheckOpacity(legacy);
             foreach (var state in new[] { "hover", "pressed", "selected", "focus", "disabled" })
-                if (legacy.ContainsKey(state)) Text(legacy, state);
+                if (legacy.ContainsKey(state))
+                {
+                    Text(legacy, state);
+                    legacy.Remove(state);
+                }
+            if (legacy.Remove("scrimOpacity", out var opacity) && !item.ContainsKey("scrimOpacity"))
+                item["scrimOpacity"] = opacity;
+            if (legacy.Count == 0) item.Remove("treatments");
         }
+        ScrimOpacity = item["scrimOpacity"]?.GetValue<double>() ?? .48;
+        if (JsonNode.DeepEquals(item["scrimOpacity"], JsonNode.Parse("0.48"))) item.Remove("scrimOpacity");
+        item.Remove("schemaVersion");
+        item.Remove("sourceOrder");
+        item.Remove("collectionVersion");
+        if (Description.Length == 0) item.Remove("description");
     }
 }
 
-internal sealed class PalettePreview(AppPalette current, AppPalette? alternate)
+internal sealed class PalettePreview(AppPalette current, AppPalette? alternate, int index)
 {
+    private bool? appDark;
+    internal int Index => index;
+    internal bool Overridden(bool dark) => appDark == dark && alternate != null && current.Dark != dark;
+
+    internal bool FollowMode(bool dark)
+    {
+        if (appDark == dark) return false;
+        appDark = dark;
+        if (alternate == null || current.Dark == dark) return false;
+        Toggle();
+        return true;
+    }
+
     internal AppPalette Current => current;
     internal AppPalette? Alternate => alternate;
 
@@ -105,7 +132,7 @@ internal sealed class PalettePreview(AppPalette current, AppPalette? alternate)
     }
 }
 
-internal sealed class PaletteLibrary
+internal sealed partial class PaletteLibrary
 {
     private const int MaxBytes = 16 * 1024 * 1024;
     private readonly string? path;
@@ -115,53 +142,48 @@ internal sealed class PaletteLibrary
     internal IReadOnlyList<AppPalette> Themes { get; private set; } = [];
     internal string? Warning { get; }
 
+    // The versioned directory is the migration boundary. Never open, merge or
+    // rewrite an earlier local catalog or Theme Builder's shared settings.
+    internal static string Profile(string folder) => Path.Combine(folder, "appearance-v2");
+
     internal PaletteLibrary(string? folder)
     {
-        AppPalette[] saved = [];
-        if (folder != null)
-        {
-            path = Path.Combine(folder, "color-themes.json");
-            try
-            {
-                if (new DirectoryInfo(folder).LinkTarget != null) throw new InvalidDataException();
-                original = Read(path);
-                saved = Parse(original, false, out metadata);
-                if (metadata.ContainsKey("jamThemeNames"))
-                {
-                    SetThemes(saved);
-                    return;
-                }
-            }
-            catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { }
-            catch (Exception e) when (FileError(e))
-            {
-                Warning = "Cannot read color-themes.json. Check Theme Builder's settings folder and reopen the picker.";
-            }
-        }
         using var defaults = typeof(PaletteLibrary).Assembly.GetManifestResourceStream("UsageAnalyzer.Themes")
             ?? throw new InvalidDataException("Missing embedded themes.");
         var bytes = new byte[defaults.Length];
         defaults.ReadExactly(bytes);
-        var bundled = Parse(bytes, false, out _);
-        if (!metadata.ContainsKey("jamDefaultThemes"))
+        var bundled = Parse(bytes, false, out metadata);
+        SetThemes(bundled);
+        if (folder == null) return;
+
+        string directory = Profile(folder);
+        path = Path.Combine(directory, "color-themes.json");
+        try
         {
-            var known = saved.Select(t => t.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            saved = [.. saved, .. bundled.Where(t => !known.Contains(t.Id))];
-            metadata["jamDefaultThemes"] = true;
+            if (new DirectoryInfo(directory).LinkTarget != null) throw new InvalidDataException();
+            original = Read(path);
+            var saved = Parse(original, false, out var extra);
+            metadata = extra;
+            SetThemes(saved);
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { }
+        catch (Exception e) when (FileError(e))
+        {
+            Warning = "Cannot read saved color themes. Check color-themes.json in Usage Analyzer’s settings and reopen the picker.";
+            return;
         }
 
-        // Mirror Theme Builder's one-time migration without resurrecting removals or explicit unlinks.
-        var defaultsById = bundled.ToDictionary(t => t.Id, StringComparer.OrdinalIgnoreCase);
-        foreach (var theme in saved)
-        {
-            if (!defaultsById.TryGetValue(theme.Id, out var source)) continue;
-            if (!metadata.ContainsKey("jamThemeLinks") && theme.PairedThemeId == null && source.PairedThemeId != null)
-                theme.Record["pairedThemeId"] = source.PairedThemeId;
-            if (theme.Name == $"{source.Name} {source.Mode}") theme.Record["name"] = source.Name;
-        }
-        metadata["jamThemeLinks"] = true;
-        metadata["jamThemeNames"] = true;
-        SetThemes(saved.Select(t => new AppPalette(t.Record)).ToArray());
+        // Record offered IDs independently of installed IDs so a later bundle
+        // can add new themes without resurrecting a removed variant.
+        var offered = metadata["jamDefaultThemes"] is JsonArray previous
+            ? previous.OfType<JsonValue>().Select(v => v.GetValueKind() == JsonValueKind.String ? v.ToString() : "")
+                .ToHashSet(StringComparer.OrdinalIgnoreCase)
+            : bundled.Select(t => t.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var added = bundled.Where(t => offered.Add(t.Id) && Find(t.Id) == null).ToArray();
+        metadata["jamDefaultThemes"] = new JsonArray(offered.Order(StringComparer.OrdinalIgnoreCase)
+            .Select(id => JsonValue.Create(id)).ToArray());
+        if (added.Length != 0) SetThemes([.. Themes, .. added]);
+        if (original == null) Warning = Save(bundled);
     }
 
     private void SetThemes(AppPalette[] items)
@@ -176,8 +198,10 @@ internal sealed class PaletteLibrary
         Find(theme.PairedThemeId) is { } other && other.Dark != theme.Dark &&
         string.Equals(other.PairedThemeId, theme.Id, StringComparison.OrdinalIgnoreCase) ? other : null;
 
-    internal IReadOnlyList<PalettePreview> CreatePreviews(AppPalette? selected)
+    internal IReadOnlyList<PalettePreview> CreatePreviews(bool dark, IEnumerable<PalettePreview>? previous = null)
     {
+        var overrides = previous?.Where(p => p.Overridden(dark)).Select(p => p.Current.Id)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var cards = new List<PalettePreview>();
         var seen = new HashSet<AppPalette>();
         foreach (var theme in Themes)
@@ -185,11 +209,12 @@ internal sealed class PaletteLibrary
             if (!seen.Add(theme)) continue;
             var partner = Partner(theme);
             if (partner != null) seen.Add(partner);
-            var card = new PalettePreview(theme, partner);
-            if (partner != null && partner.Id == selected?.Id) card.Toggle();
+            var card = new PalettePreview(theme, partner, cards.Count);
+            card.FollowMode(dark);
+            if (card.Alternate != null && overrides?.Contains(card.Alternate.Id) == true) card.Toggle();
             cards.Add(card);
         }
-        return cards;
+        return cards.OrderBy(c => c.Current.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
     }
 
     private static bool FileError(Exception e) => e is IOException or UnauthorizedAccessException or
@@ -236,6 +261,9 @@ internal sealed class PaletteLibrary
             if (!ids.Add(theme.Id)) throw new InvalidDataException();
             result.Add(theme);
         }
+        root.Remove("Source");
+        root.Remove("schemaVersion");
+        root.Remove("collectionVersion");
         root.Remove("themes");
         extra = root;
         return result.ToArray();
@@ -271,21 +299,16 @@ internal sealed class PaletteLibrary
         if (path == null) return "No settings folder is available.";
         try
         {
-            var document = metadata.DeepClone().AsObject();
-            document["themes"] = new JsonArray(items.Select(t => t.Record.DeepClone()).ToArray());
-            var bytes = JsonSerializer.SerializeToUtf8Bytes(document, new JsonSerializerOptions { WriteIndented = true });
-            if (bytes.Length > MaxBytes) return "The theme library would exceed 16 MiB.";
+            var bytes = Serialize(items, library: true);
             string directory = Path.GetDirectoryName(path)!;
             var folder = OperatingSystem.IsWindows() ? Directory.CreateDirectory(directory) :
                 Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             if ((folder.Attributes & FileAttributes.ReparsePoint) != 0) throw new InvalidDataException();
             var temp = Path.Combine(folder.FullName, Path.GetRandomFileName());
-            var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None };
-            if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
             bool created = false;
             try
             {
-                using (var output = new FileStream(temp, options))
+                using (var output = CreateTemporary(temp))
                 {
                     created = true;
                     output.Write(bytes);
@@ -310,7 +333,7 @@ internal sealed class PaletteLibrary
         }
         catch (Exception e) when (FileError(e))
         {
-            return "Could not save color themes. Check Theme Builder's settings folder and reopen the picker.";
+            return "Could not save color themes. Check Usage Analyzer’s settings folder and reopen the picker.";
         }
     }
 }

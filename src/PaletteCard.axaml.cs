@@ -20,7 +20,12 @@ public partial class PaletteCard : UserControl
     internal PaletteCard(PalettePreview preview, App app) : this()
     {
         Preview = preview;
-        Option.Click += (_, _) => app.ChoosePalette(preview.Current);
+        Option.Click += (_, _) =>
+        {
+            app.ChoosePalette(preview.Current);
+            Option.Focus();
+            this.BringIntoView();
+        };
         Variant.Click += (_, _) =>
         {
             preview.Toggle();
@@ -30,7 +35,7 @@ public partial class PaletteCard : UserControl
         Render();
     }
 
-    private void Render()
+    internal void Render()
     {
         var theme = Preview.Current;
         Caption.Text = theme.Name.ReplaceLineEndings(" ");
@@ -54,7 +59,12 @@ public partial class PaletteCard : UserControl
             Sample.Resources[role] = SolidColorBrush.Parse(theme.Color(role));
         Swatches.Children.Clear();
         for (int i = 1; i <= 5; i++)
-            Swatches.Children.Add(new Border { Background = SolidColorBrush.Parse(theme.Swatch($"s{i}")) });
+            Swatches.Children.Add(new Border
+            {
+                Background = SolidColorBrush.Parse(theme.Swatch($"s{i}")),
+                Margin = new Thickness(1, 0), CornerRadius = new CornerRadius(3),
+                BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Color.FromArgb(90, 128, 128, 128))
+            });
     }
 
     internal void Update(App app)

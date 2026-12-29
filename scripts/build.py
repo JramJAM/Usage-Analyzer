@@ -43,6 +43,7 @@ def assemble(system, work):
         (folder / launcher).chmod(0o755)
     for name in ("README.md", "LICENSE", "THIRD-PARTY-NOTICES.txt"):
         shutil.copy2(ROOT / name, support / name)
+    shutil.copy2(ROOT / "assets" / "JAM Themes.json", support / "JAM Themes.json")
     manual = (support / "README.md").read_text(encoding="utf-8")
     images = set(re.findall(r"!\[[^\]]*\]\((docs/screenshots/[a-zA-Z0-9_-]+\.png)\)", manual))
     if not images or len(images) != manual.count("](docs/screenshots/"):

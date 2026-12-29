@@ -25,14 +25,30 @@ The examples below use fictional projects and sample counts.
 
 ### Choose a color theme
 
-Select the **palette** just left of the sun or moon. Use the light or dark button on a card to preview the other version. Select the card to apply it immediately, then choose **Done**. Usage Analyzer remembers your selection.
+Select the **palette** to the right of the toolbar sun or moon. The first time you open **Color themes**, you’ll see **System Default** and 13 themes, each with a light and a dark version. Usage Analyzer has its own copy. If you used an older version, your previous themes stay in their original location. You can import them again.
 
-![Color themes showing the Strawberry dark theme selected, preview buttons and Add/remove themes](docs/screenshots/themes.png)
+1. Select the sun or moon **on a card** to preview its other version. The check mark and the message at the bottom tell you which version is applied.
+2. Select the **card itself** to apply the version you see. The other paired cards follow the new mode. Cards appear in alphabetical order, so a card can move if its versions have different names.
+3. Choose **Done** or press **Esc**. Usage Analyzer remembers your choice. Previews you didn’t apply end when you close the picker or change modes.
 
-- **Switch versions** with the sun or moon on the main toolbar. If a theme has no matching partner, this switches to the built-in light or dark mode.
-- **Share themes with JAM Theme Builder** using **Add/remove themes**. Choose **Add themes…** to import a local JSON theme or collection. Existing IDs are skipped. Adding or removing a theme changes the library for both apps. Your original import file stays unchanged. Each app remembers its own selection.
-- **Refresh the list** by reopening Color themes after changing the library in Theme Builder.
-- **Follow your desktop** by selecting **System Default** or by right-clicking or Shift-clicking the toolbar sun or moon. The built-in modes also resume following your desktop when the two modes match. On Windows, System Default uses your system accent color. A contrast theme temporarily takes priority over your selection.
+![Color themes with Apple in dark mode selected, five color samples per card and a separate preview button](docs/screenshots/themes.png)
+
+The **toolbar sun or moon** switches between the two versions of a linked theme. A theme with only one version has a fixed Light or Dark label. In that case, the toolbar switches to the opposite built-in mode. A manual mode stays selected until you change it.
+
+To follow your desktop again, choose **System Default** or right-click or Shift-click the toolbar sun or moon. On Windows, System Default follows your system accent color. High contrast temporarily takes priority over your choice.
+
+With the keyboard, press **Tab** to reach a preview button and **Space** to switch its preview. With a card focused, the arrow keys, **Home** and **End** select and apply cards. **Enter** or **Space** applies the displayed version.
+
+### Add, remove or export themes
+
+Open **Color themes → Add/remove themes**. Each row shows one version with its own ID.
+
+- **Add themes…** opens a local JSON theme or collection from JAM Theme Builder or Usage Analyzer. Existing IDs are skipped. To restore missing built-in themes, choose **JAM Themes.json** inside the portable app’s **app** folder.
+- **Remove…** asks you to confirm. Removing the active version restores System Default. Its partner stays available. Changes affect only Usage Analyzer and leave the original files untouched.
+- **Export…** beside a row lets you save that version with **Export theme…**. For a pair, choose **Export light and dark together…** for one file or **Export light and dark separately…** for two files in a folder. Import both files to restore the link. You can also right-click a card to export the displayed version or pair.
+- **Export whole collection…** saves all your themes in one JSON file. Use a new filename or an empty folder to avoid a conflict.
+
+![Your themes showing separate light and dark rows with Add themes, Export whole collection, Export and Remove buttons](docs/screenshots/manager.png)
 
 ### Switch views
 

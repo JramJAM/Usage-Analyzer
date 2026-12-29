@@ -7,8 +7,12 @@
     <StackPanel Spacing="6">
       <TextBlock Text="Your themes" FontSize="22" FontWeight="SemiBold" />
       <TextBlock Classes="secondary" TextWrapping="Wrap"
-                 Text="Adding or removing themes affects both Usage Analyzer and Theme Builder. You can add a JSON theme or collection. Existing IDs are skipped and original files stay unchanged." />
-      <Button x:Name="Add" Classes="accent" Content="Add themes…" Click="Choose" Padding="12,7" />
+                 Text="Add a JSON theme or collection to Usage Analyzer. Existing IDs are skipped and original files stay unchanged." />
+      <WrapPanel>
+        <Button x:Name="Add" Margin="0,0,8,0" Classes="accent" Content="Add themes…" Click="Choose" Padding="12,7" />
+        <Button x:Name="Whole" Content="Export whole collection…" Click="ExportAll" Padding="12,7"
+                AutomationProperties.Name="Export whole collection" ToolTip.Tip="Export all themes to one JSON file" />
+      </WrapPanel>
     </StackPanel>
     <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" Focusable="False">
       <ItemsControl x:Name="Rows" AutomationProperties.Name="Your themes" Margin="0,0,6,0">
@@ -17,12 +21,14 @@
             <Border Background="{DynamicResource SystemControlPageBackgroundChromeLowBrush}"
                     BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}"
                     BorderThickness="1" CornerRadius="8" Padding="11" Margin="0,3">
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Name}" FontWeight="SemiBold" MaxLines="1" />
                   <TextBlock Text="{Binding Detail}" ToolTip.Tip="{Binding Detail}" Classes="secondary" MaxLines="1" />
                 </StackPanel>
-                <Button Grid.Column="1" Content="Remove…" Click="RequestRemoval" Padding="12,6"
+                <Button Grid.Column="1" Content="Export…" Click="ExportRow" Padding="9,6"
+                        AutomationProperties.Name="{Binding ExportAction}" VerticalAlignment="Center" />
+                <Button Grid.Column="2" Content="Remove…" Click="RequestRemoval" Padding="12,6"
                         AutomationProperties.Name="{Binding Action}" VerticalAlignment="Center" />
               </Grid>
             </Border>

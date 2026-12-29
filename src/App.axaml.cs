@@ -25,11 +25,13 @@ public partial class App : Application
         // Install checks and tests have no desktop lifetime and must leave the user profile alone.
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var root = Environment.GetFolderPath(OperatingSystem.IsWindows()
-                ? Environment.SpecialFolder.LocalApplicationData : Environment.SpecialFolder.ApplicationData,
-                Environment.SpecialFolderOption.DoNotVerify);
-            LoadAppearance(Path.IsPathFullyQualified(root) ? Path.Combine(root, "JAM Usage Analyzer") : null,
-                settings?.GetColorValues(), ThemeBuilderFolder());
+            var root = Environment.GetEnvironmentVariable(OperatingSystem.IsWindows() ? "LOCALAPPDATA" : "XDG_CONFIG_HOME");
+            if (!Path.IsPathFullyQualified(root ?? ""))
+                root = Environment.GetFolderPath(OperatingSystem.IsWindows()
+                    ? Environment.SpecialFolder.LocalApplicationData : Environment.SpecialFolder.ApplicationData,
+                    Environment.SpecialFolderOption.DoNotVerify);
+            LoadAppearance(Path.IsPathFullyQualified(root!) ? Path.Combine(root!, "JAM Usage Analyzer") : null,
+                settings?.GetColorValues());
             desktop.MainWindow = new MainWindow();
         }
         else if (settings != null) ApplyContrast(settings.GetColorValues());
@@ -50,32 +52,14 @@ public partial class App : Application
     internal string? AppearanceWarning { get; private set; }
     internal event Action? AppearanceChanged;
 
-    // Use the same per-user catalog as Theme Builder, independent of CODEX_HOME.
-    private static string? ThemeBuilderFolder()
-    {
-        bool windows = OperatingSystem.IsWindows();
-        var root = Environment.GetEnvironmentVariable(windows ? "LOCALAPPDATA" : "XDG_CONFIG_HOME");
-        if (!Path.IsPathFullyQualified(root ?? ""))
-        {
-            root = Environment.GetFolderPath(windows ? Environment.SpecialFolder.LocalApplicationData :
-                Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify);
-            if (!Path.IsPathFullyQualified(root)) return null;
-            if (!windows) root = Path.Combine(root, ".config");
-        }
-        return Path.Combine(root!, windows ? "JAM Theme Builder" : "jam-theme-builder");
-    }
-
-    private static ThemeVariant DesktopMode(PlatformColorValues colors) =>
-        colors.ThemeVariant == PlatformThemeVariant.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
-
     private static ThemeVariant Variant(AppPalette? palette) => palette == null
         ? ThemeVariant.Default : palette.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
 
-    internal void LoadAppearance(string? folder, PlatformColorValues? colors, string? sharedFolder = null)
+    internal void LoadAppearance(string? folder, PlatformColorValues? colors)
     {
         preference = folder == null ? null : new ModePreference(folder);
-        paletteFolder = sharedFolder;
-        palettes = null;
+        paletteFolder = folder;
+        palettes = new(folder);
         string? id = null;
         var mode = preference?.Read(out id) ?? ThemeVariant.Default;
         SelectedPalette = id == null ? null : Palettes.Find(id);
@@ -88,19 +72,17 @@ public partial class App : Application
 
     internal bool ToggleMode()
     {
-        if (HighContrast) return true;
         if (SelectedPalette != null && Palettes.Partner(SelectedPalette) is { } partner)
             return ChoosePalette(partner);
         var next = ActualThemeVariant == ThemeVariant.Dark ? ThemeVariant.Light : ThemeVariant.Dark;
-        var mode = PlatformSettings is { } settings && next == DesktopMode(settings.GetColorValues())
-            ? ThemeVariant.Default : next;
-        return Choose(null, mode);
+        return Choose(null, next);
     }
 
     internal bool ChoosePalette(AppPalette? palette) => Choose(palette, Variant(palette));
 
     private bool Choose(AppPalette? palette, ThemeVariant mode)
     {
+        if (!HighContrast && (SelectedPalette != palette || PreferredMode != mode)) PaletteEffects.Fade();
         SelectedPalette = palette;
         if (HighContrast) suspendedMode = mode;
         else RequestedThemeVariant = mode;
@@ -110,7 +92,7 @@ public partial class App : Application
         return saved;
     }
 
-    // Re-read when opening the picker so edits made in Theme Builder are visible.
+    // Pick up edits from another Usage Analyzer window without overwriting them.
     internal void RefreshPalettes(bool reload = false)
     {
         if (reload)
@@ -140,12 +122,6 @@ public partial class App : Application
         {
             var mode = suspendedMode ?? RequestedThemeVariant;
             suspendedMode = null;
-            // Only a built-in override can become redundant when the desktop changes.
-            if (SelectedPalette == null && mode == DesktopMode(colors))
-            {
-                mode = ThemeVariant.Default;
-                preference?.Save(mode);
-            }
             RequestedThemeVariant = mode;
         }
         ApplyResources();

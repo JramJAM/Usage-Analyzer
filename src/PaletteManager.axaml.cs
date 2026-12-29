@@ -10,6 +10,7 @@ internal sealed record PaletteRow(AppPalette Theme)
 {
     public string Name => Theme.Name.ReplaceLineEndings(" ");
     public string Detail => $"{Theme.Mode} · {Theme.Id.ReplaceLineEndings(" ")}";
+    public string ExportAction => $"Export {Name}, {Theme.Mode} ({Theme.Id})";
     public string Action => $"Remove {Name}, {Theme.Mode} ({Theme.Id})";
 }
 
@@ -42,7 +43,7 @@ public partial class PaletteManager : Window
     {
         pending = null;
         Confirm.IsVisible = false;
-        Rows.IsEnabled = Add.IsEnabled = Dismiss.IsEnabled = true;
+        Rows.IsEnabled = Whole.IsEnabled = Add.IsEnabled = Dismiss.IsEnabled = true;
         Status.Text = message ?? (app.Palettes.Themes.Count == 0 ? "No themes added yet." : "");
         ToolTip.SetTip(Status, Status.Text);
         if (IsVisible) Add.Focus();
@@ -80,7 +81,7 @@ public partial class PaletteManager : Window
     {
         if (reading || pending != null) return;
         reading = true;
-        Add.IsEnabled = Rows.IsEnabled = Dismiss.IsEnabled = false;
+        Whole.IsEnabled = Add.IsEnabled = Rows.IsEnabled = Dismiss.IsEnabled = false;
         Status.Text = "Reading themes…";
         var before = app.Palettes.Themes;
         try
@@ -92,15 +93,25 @@ public partial class PaletteManager : Window
         finally { reading = false; }
     }
 
+    private void ExportRow(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: PaletteRow row } button) return;
+        button.ContextMenu = PaletteExportMenu.Create(this, app.Palettes, () => row.Theme, Reset);
+        button.ContextMenu.Open(button);
+    }
+
+    private async void ExportAll(object? sender, RoutedEventArgs e) =>
+        await PaletteExportMenu.Choose(this, app.Palettes, null, PaletteExport.Collection, Reset);
+
     private void RequestRemoval(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: PaletteRow row }) return;
         pending = row.Theme;
-        Prompt.Text = $"Remove “{row.Name}” ({row.Detail}) from both Usage Analyzer and Theme Builder?" +
+        Prompt.Text = $"Remove “{row.Name}” ({row.Detail}) from Usage Analyzer? The original file stays unchanged." +
             (app.SelectedPalette?.Id == pending.Id ? " This will restore System Default." : "");
         ToolTip.SetTip(Prompt, Prompt.Text);
         Status.Text = "";
-        Rows.IsEnabled = Add.IsEnabled = false;
+        Rows.IsEnabled = Whole.IsEnabled = Add.IsEnabled = false;
         Confirm.IsVisible = true;
         Cancel.Focus();
     }
@@ -110,7 +121,11 @@ public partial class PaletteManager : Window
         if (pending == null) return;
         var before = app.Palettes.Themes;
         var message = app.Palettes.Remove(pending.Id);
-        if (before != app.Palettes.Themes) app.RefreshPalettes();
+        if (before != app.Palettes.Themes)
+        {
+            if (app.SelectedPalette?.Id == pending.Id) message = "Theme removed. System Default selected.";
+            app.RefreshPalettes();
+        }
         Populate(message);
     }
 

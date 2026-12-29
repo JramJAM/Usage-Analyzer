@@ -60,14 +60,26 @@ internal static class PaletteResources
         Paint(text, "SystemControlForegroundBaseHighBrush", "ListBoxForeground", "ListBoxItemForeground",
             "ListBoxItemForegroundSelected", "ListBoxItemForegroundPointerOver", "ListBoxItemForegroundSelectedPointerOver");
         Paint(Ink(Role("secondaryText"), surface), "SystemControlForegroundBaseMediumHighBrush");
-        Paint(Mix(surface, text, .17), "SystemControlBackgroundBaseLowBrush", "SystemControlBackgroundListLowBrush");
+        var divider = Role("decorativeBorder");
+        if (divider == surface || divider == page) divider = Mix(surface, text, .17);
+        Paint(divider, "SystemControlBackgroundBaseLowBrush", "SystemControlBackgroundListLowBrush");
         Paint(Mix(surface, text, .12), "SystemControlBackgroundListMediumBrush");
         Paint(Mix(surface, Role("selectedBackground"), .12), "SystemControlHighlightListLowBrush");
-        Paint(Role("controlBorder"), "ButtonBorderBrush", "ComboBoxBorderBrush", "TextControlBorderBrush");
-        Paint(Role("focusIndicator"), "SystemControlFocusVisualPrimaryBrush");
-        Paint(Role("elevatedSurface"), "ComboBoxDropDownBackground", "ToolTipBackground");
-        Paint(Ink(text, Role("elevatedSurface")), "ComboBoxItemForeground", "ToolTipForeground");
-        Paint(Ink(Role("inputText"), Role("inputBackground")), "ComboBoxDropDownGlyphForeground");
+        Paint(Role("controlBorder"), "ButtonBorderBrush", "ComboBoxDropDownBorderBrush",
+            "ToolTipBorderBrush", "MenuFlyoutPresenterBorderBrush");
+        Paint(Role("inputBorder"), "ComboBoxBorderBrush", "TextControlBorderBrush");
+        Paint(Role("selectedBorder"), "ComboBoxItemBorderBrushSelected", "ListBoxItemBorderBrushSelected");
+        Paint(Ink(Role("focusIndicator"), page), "SystemControlFocusVisualPrimaryBrush", "TextControlBorderBrushFocused",
+            "ComboBoxBorderBrushFocused");
+        var elevated = Role("elevatedSurface");
+        Paint(elevated, "ComboBoxDropDownBackground", "ToolTipBackground", "MenuFlyoutPresenterBackground");
+        Paint(Ink(text, elevated), "ComboBoxItemForeground", "ToolTipForeground", "MenuFlyoutItemForeground");
+        var input = Role("inputBackground");
+        Paint(Ink(Role("inputText"), input), "ComboBoxDropDownGlyphForeground");
+        Paint(Ink(Role("placeholder"), input), "TextControlPlaceholderForeground",
+            "TextControlPlaceholderForegroundFocused", "ComboBoxPlaceholderForeground");
+        Paint(Role("selectedBackground"), "TextControlSelectionHighlightColor");
+        Paint(Ink(Role("selectedForeground"), Role("selectedBackground")), "TextControlSelectionHighlightForeground");
 
         Pair("Button", "secondaryAction", "onSecondaryAction");
         Pair("AccentButton", "primaryAction", "onPrimaryAction");
@@ -77,11 +89,14 @@ internal static class PaletteResources
         {
             Pair(control, "alternateSurface", "primaryText", "PointerOver");
             Pair(control, "primaryPressed", "onPrimaryPressed", "Pressed");
+            Pair(control, "surface", "disabledText", "Disabled");
         }
         Pair("ComboBox", "inputBackground", "inputText");
         Pair("TextControl", "inputBackground", "inputText");
         Pair("TextControl", "inputBackground", "inputText", "Focused");
         Pair("ComboBoxItem", "selectedBackground", "selectedForeground", "Selected");
+        Pair("ComboBoxItem", "selectedBackground", "selectedForeground", "SelectedPointerOver");
+        Pair("MenuFlyoutItem", "selectedBackground", "selectedForeground", "PointerOver");
         return result;
     }
 }

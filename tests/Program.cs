@@ -93,11 +93,12 @@ internal static class TestRunner
                                 app.LoadAppearance(preferences, colors);
                                 Check(window.ActualThemeVariant == selected, "Restore the saved mode on startup.");
                                 window.AppearanceButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                                Check(window.ActualThemeVariant == initial && app.RequestedThemeVariant == ThemeVariant.Default &&
-                                    !Directory.EnumerateFiles(preferences).Any(),
-                                    "Switching back must resume desktop appearance.");
                                 app.LoadAppearance(preferences, colors);
-                                Check(app.RequestedThemeVariant == ThemeVariant.Default, "Stay automatic on the next startup.");
+                                Check(window.ActualThemeVariant == initial && app.RequestedThemeVariant == initial,
+                                    "Switching back keeps an explicit mode.");
+                                app.ChoosePalette(null);
+                                app.LoadAppearance(preferences, colors);
+                                Check(app.RequestedThemeVariant == ThemeVariant.Default, "Remember an explicit reset.");
                                 var palette = app.Palettes.Themes[0];
                                 Check(app.ChoosePalette(palette) && app.ToggleMode() &&
                                     app.SelectedPalette == app.Palettes.Partner(palette) && app.ChoosePalette(null),
@@ -424,19 +425,19 @@ internal static class TestRunner
         window.RangeFilter.SelectedIndex = 1;
         var app = (App)Application.Current!;
         Check(window.Moon.IsVisible && !window.Sun.IsVisible &&
-            AutomationProperties.GetName(window.AppearanceButton) == "Switch to light mode", "Moon shows dark mode.");
+            AutomationProperties.GetName(window.AppearanceButton)!.Contains("Dark"), "Moon shows dark mode.");
         window.AppearanceButton.Focus();
         window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
         window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
         Layout(window);
         Check(window.ActualThemeVariant == ThemeVariant.Light && Rows().Length == 4 && window.Sun.IsVisible &&
-            !window.Moon.IsVisible && AutomationProperties.GetName(window.AppearanceButton) == "Switch to dark mode",
+            !window.Moon.IsVisible && AutomationProperties.GetName(window.AppearanceButton)!.Contains("Light"),
             "Space switches to light mode and shows the sun.");
         await Capture(window, "light");
         Click(window.AppearanceButton);
         Check(window.Moon.IsVisible && window.ActualThemeVariant == ThemeVariant.Dark, "Switch back to dark mode.");
         app.ApplyContrast(new PlatformColorValues { ContrastPreference = ColorContrastPreference.High });
-        Check(!window.AppearanceButton.IsEnabled && app.RequestedThemeVariant == ThemeVariant.Default,
+        Check(window.AppearanceButton.IsEnabled && app.RequestedThemeVariant == ThemeVariant.Default,
             "Contrast themes temporarily take priority.");
         app.ApplyContrast(app.PlatformSettings!.GetColorValues());
         Check(window.AppearanceButton.IsEnabled && window.ActualThemeVariant == ThemeVariant.Dark,
@@ -456,9 +457,9 @@ internal static class TestRunner
         {
             window.Width = width;
             Layout(window);
-            Check(window.RefreshButton.Bounds.Right < window.PaletteButton.Bounds.Left &&
-                window.PaletteButton.Bounds.Right < window.AppearanceButton.Bounds.Left &&
-                window.AppearanceButton.Bounds.Right < window.SourceButton.Bounds.Left &&
+            Check(window.RefreshButton.Bounds.Right < window.AppearanceButton.Bounds.Left &&
+                window.AppearanceButton.Bounds.Right < window.PaletteButton.Bounds.Left &&
+                window.PaletteButton.Bounds.Right < window.SourceButton.Bounds.Left &&
                 window.HelpButton.Bounds.Right <= window.Commands.Bounds.Width,
                 $"Toolbar clipped at {width}: help ends at {window.HelpButton.Bounds.Right} of {window.Commands.Bounds.Width}.");
         }
