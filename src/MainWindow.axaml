@@ -44,6 +44,36 @@
     </DataTemplate>
   </Window.Resources>
   <Window.Styles>
+    <Style Selector="RadioButton.mode">
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="24" />
+      <Setter Property="Padding" Value="9,3" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+              Background="{TemplateBinding Background}" Foreground="{TemplateBinding Foreground}"
+              CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}"
+              HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.mode:pointerover">
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundListMediumBrush}" />
+    </Style>
+    <Style Selector="RadioButton.mode:checked">
+      <Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentButtonForeground}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Grid.small RadioButton.mode">
+      <Setter Property="Padding" Value="6,3" />
+    </Style>
+    <Style Selector="Grid.narrow Grid.commands PathIcon.filter">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
     <Style Selector="Border.heat"><Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" /></Style>
     <Style Selector="Button.bare">
       <Setter Property="Padding" Value="7,2" />
@@ -97,6 +127,9 @@
       <Setter Property="Padding" Value="30,3,2,3" />
       <Setter Property="MinHeight" Value="28" />
       <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="Grid.narrow Grid.commands ComboBox">
+      <Setter Property="Padding" Value="6,3,2,3" />
     </Style>
     <Style Selector="Grid.commands PathIcon.filter">
       <Setter Property="IsHitTestVisible" Value="False" />
@@ -191,10 +224,24 @@
     <Grid x:Name="Layout" RowDefinitions="Auto,Auto,*,Auto">
       <Border Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" BorderThickness="0,0,0,1" Padding="10,7">
         <Grid x:Name="Commands" Classes="commands" ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="6">
-          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,12,0">
-            <Image Source="/usage.png" Width="22" Height="22" />
-            <TextBlock x:Name="AppName" FontWeight="SemiBold" FontSize="15" Text="JAM Usage Analyzer" />
-          </StackPanel>
+          <Border Background="{DynamicResource SystemControlPageBackgroundChromeLowBrush}" CornerRadius="5" Padding="2">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <RadioButton x:Name="PowerMode" Classes="mode" GroupName="DisplayMode" IsChecked="True"
+                           AutomationProperties.Name="Power View" ToolTip.Tip="Power View (Ctrl+Tab)">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Width="15" Height="15" Data="M1,2 H23 V22 H1 Z M3,4 V8 H21 V4 Z M3,10 V14 H10 V10 Z M12,10 V14 H21 V10 Z M3,16 V20 H10 V16 Z M12,16 V20 H21 V16 Z" />
+                  <TextBlock x:Name="PowerCaption" Text="Power View" />
+                </StackPanel>
+              </RadioButton>
+              <RadioButton x:Name="ChartMode" Classes="mode" GroupName="DisplayMode"
+                           AutomationProperties.Name="Chart View" ToolTip.Tip="Chart View (Ctrl+Tab)">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <PathIcon Width="16" Height="15" Data="{StaticResource TotalIcon}" />
+                  <TextBlock x:Name="ChartCaption" Text="Chart View" />
+                </StackPanel>
+              </RadioButton>
+            </StackPanel>
+          </Border>
           <Panel Grid.Column="1">
             <ComboBox x:Name="ProjectFilter" Width="152" AutomationProperties.Name="Project" />
             <PathIcon Classes="filter" Data="{StaticResource ProjectsIcon}" />
@@ -227,7 +274,7 @@
           </Button>
         </Grid>
       </Border>
-      <Border Grid.Row="1" Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" BorderThickness="0,0,0,1">
+      <Border Grid.Row="1" x:Name="PowerSummary" Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" BorderThickness="0,0,0,1">
         <Grid x:Name="Summary" ColumnDefinitions="*,*,*" MinHeight="69" VerticalAlignment="Center">
           <Border Grid.Column="0" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" BorderThickness="0,0,0,0" Padding="12,0" VerticalAlignment="Center">
             <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*" ColumnSpacing="12" RowSpacing="2">
@@ -373,6 +420,7 @@
           </Border>
         </Grid>
       </Grid>
+      <local:ChartView x:Name="Charts" Grid.Row="2" IsVisible="False" />
       <Border Grid.Row="3" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" BorderThickness="0,1,0,0" Padding="10,0">
         <Grid ColumnDefinitions="*,Auto,*" MinHeight="29">
           <TextBlock x:Name="Status" Classes="secondary" />

@@ -1,0 +1,216 @@
+<UserControl x:Class="UsageAnalyzer.ChartView" xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:UsageAnalyzer">
+  <UserControl.Styles>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Padding" Value="20,14" />
+    </Style>
+    <Style Selector="RadioButton.measure">
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Padding" Value="20,14" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
+            <Panel>
+              <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                Padding="{TemplateBinding Padding}" HorizontalContentAlignment="Stretch" />
+              <Border Name="Indicator" CornerRadius="2" Height="3" Width="36" Margin="0,0,0,1"
+                      VerticalAlignment="Bottom" HorizontalAlignment="Center" />
+            </Panel>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.measure:pointerover">
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" />
+    </Style>
+    <Style Selector="RadioButton.measure:checked">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentInk}" />
+      <Setter Property="Background" Value="{DynamicResource SystemControlHighlightListLowBrush}" />
+    </Style>
+    <Style Selector="RadioButton.measure:checked /template/ Border#Indicator">
+      <Setter Property="Background" Value="{DynamicResource AccentInk}" />
+    </Style>
+    <Style Selector="RadioButton.measure:checked TextBlock.title">
+      <Setter Property="Foreground" Value="{DynamicResource AccentInk}" />
+    </Style>
+    <Style Selector="TextBlock.title">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.big">
+      <Setter Property="FontSize" Value="28" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.chartHeading">
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.note">
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumHighBrush}" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="Grid.tight RadioButton.measure">
+      <Setter Property="Padding" Value="14,10" />
+    </Style>
+    <Style Selector="Grid.tight Border.card">
+      <Setter Property="Padding" Value="14,10" />
+    </Style>
+    <Style Selector="Grid.tight TextBlock.big">
+      <Setter Property="FontSize" Value="23" />
+    </Style>
+    <Style Selector="Button.rank">
+      <Setter Property="Padding" Value="4,5" />
+      <Setter Property="MinHeight" Value="38" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Grid.legend TextBlock">
+      <Setter Property="FontSize" Value="14" />
+    </Style>
+    <Style Selector="Grid.legend Border">
+      <Setter Property="Height" Value="11" />
+      <Setter Property="Width" Value="11" />
+      <Setter Property="CornerRadius" Value="3" />
+    </Style>
+  </UserControl.Styles>
+  <Panel>
+    <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled">
+      <Grid x:Name="Dashboard" RowDefinitions="Auto,1.22*,*" RowSpacing="14" Margin="18,16">
+        <Grid x:Name="Metrics" ColumnDefinitions="*,*,*" ColumnSpacing="14">
+          <RadioButton x:Name="TotalMetric" GroupName="Metric" Classes="measure" IsChecked="True">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="title" Text="Total tokens" />
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <TextBlock Classes="big" x:Name="TotalCount" />
+                <TextBlock Grid.Column="1" Classes="note" x:Name="SessionNote" />
+              </Grid>
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Grid.Column="1" x:Name="WeightMetric" GroupName="Metric" Classes="measure">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="title" Text="New input + output" />
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <TextBlock Classes="big" x:Name="WeightCount" />
+                <TextBlock Grid.Column="1" Classes="note" x:Name="WeightNote" />
+              </Grid>
+            </StackPanel>
+          </RadioButton>
+          <RadioButton Grid.Column="2" x:Name="AgentMetric" GroupName="Metric" Classes="measure">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="title" Text="Subagent tokens" />
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <TextBlock Classes="big" x:Name="AgentCount" />
+                <TextBlock Grid.Column="1" Classes="note" x:Name="AgentNote" />
+              </Grid>
+            </StackPanel>
+          </RadioButton>
+        </Grid>
+        <Border Grid.Row="1" Classes="card">
+          <Grid RowDefinitions="Auto,*" RowSpacing="12">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="15">
+              <TextBlock x:Name="TrendTitle" Classes="chartHeading" />
+              <TextBlock x:Name="Range" Grid.Column="1" Classes="note" />
+              <TextBlock x:Name="PointDate" Grid.Column="2" FontSize="14" />
+              <TextBlock x:Name="PointValue" Grid.Column="3" Foreground="{DynamicResource AccentInk}"
+                         FontSize="16" FontWeight="SemiBold" />
+            </Grid>
+            <local:UsageTrend x:Name="Trend" Grid.Row="1" />
+            <TextBlock x:Name="NoMetric" Grid.Row="1" Classes="note" HorizontalAlignment="Center" />
+          </Grid>
+        </Border>
+        <Grid x:Name="Comparisons" Grid.Row="2" ColumnDefinitions="1.32*,*" ColumnSpacing="14">
+          <Border Classes="card">
+            <Grid RowDefinitions="Auto,*" RowSpacing="10">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                <TextBlock Classes="chartHeading" Text="Compare" />
+                <ComboBox x:Name="GroupFilter" Grid.Column="1" HorizontalAlignment="Left"
+                          MinWidth="126" AutomationProperties.Name="Compare usage by" />
+                <TextBlock x:Name="BarTitle" Classes="note" Grid.Column="2" />
+              </Grid>
+              <ScrollViewer x:Name="BarScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" Margin="-4,0,-4,0">
+                <ItemsControl x:Name="RankList">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="local:RankedItem">
+                      <Button Classes="rank" Click="OpenRank" ToolTip.Tip="{Binding Description}"
+                              AutomationProperties.Name="{Binding Description}">
+                        <Grid ColumnDefinitions="1.1*,1.7*,70,54,12" ColumnSpacing="10">
+                          <TextBlock Text="{Binding Name}" />
+                          <ProgressBar Grid.Column="1" Value="{Binding Bar}" Maximum="1" MinWidth="0" Height="9"
+                                       Width="NaN" HorizontalAlignment="Stretch" VerticalAlignment="Center" CornerRadius="4"
+                                       Background="{DynamicResource SystemControlBackgroundListMediumBrush}"
+                                       Foreground="{DynamicResource AccentInk}" />
+                          <TextBlock Grid.Column="2" Text="{Binding Count}" FontWeight="SemiBold" TextAlignment="Right" />
+                          <TextBlock Grid.Column="3" Text="{Binding Share}" Classes="note" TextAlignment="Right" />
+                          <PathIcon Grid.Column="4" Data="M2,0 12,10 2,20 0,18 8,10 0,2 Z" Width="6" Height="11"
+                                    Foreground="{DynamicResource SystemControlForegroundBaseMediumHighBrush}" />
+                        </Grid>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Grid>
+          </Border>
+          <Border x:Name="MixPanel" Grid.Column="1" Classes="card">
+            <Grid RowDefinitions="Auto,*" RowSpacing="10">
+              <TextBlock Classes="chartHeading" Text="Token mix" MinHeight="28" />
+              <Grid Grid.Row="1" ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="1.36*" MinWidth="248" />
+                </Grid.ColumnDefinitions>
+                <Viewbox MaxWidth="232" MaxHeight="232" Margin="1,4">
+                  <Panel Width="180" Height="180">
+                    <Path x:Name="CacheArc" Stroke="{DynamicResource AccentInk}" StrokeThickness="19" />
+                    <Path x:Name="NewArc" Stroke="{DynamicResource AccentButtonBackground}" StrokeThickness="19" />
+                    <Path x:Name="OutArc" Stroke="{DynamicResource SystemControlForegroundBaseMediumHighBrush}" StrokeThickness="19" />
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                      <TextBlock x:Name="MixCount" FontSize="24" FontWeight="SemiBold" TextAlignment="Center" />
+                      <TextBlock Classes="note" Text="total tokens" TextAlignment="Center" />
+                    </StackPanel>
+                  </Panel>
+                </Viewbox>
+                <Grid Classes="legend" Grid.Column="1" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10"
+                      RowDefinitions="*,*,*" MaxHeight="148" VerticalAlignment="Stretch">
+                  <Border Background="{DynamicResource AccentInk}" />
+                  <TextBlock Grid.Column="1" Text="Cached input" />
+                  <TextBlock Grid.Column="2" x:Name="CacheCount" TextAlignment="Right" FontWeight="SemiBold" />
+                  <TextBlock Grid.Column="3" x:Name="CacheShare" Classes="note" TextAlignment="Right" />
+                  <Border Grid.Row="1" Background="{DynamicResource AccentButtonBackground}" />
+                  <TextBlock Grid.Row="1" Grid.Column="1" Text="New input" />
+                  <TextBlock Grid.Row="1" Grid.Column="2" x:Name="NewCount" TextAlignment="Right" FontWeight="SemiBold" />
+                  <TextBlock Grid.Row="1" Grid.Column="3" x:Name="NewShare" Classes="note" TextAlignment="Right" />
+                  <Border Grid.Row="2" Background="{DynamicResource SystemControlForegroundBaseMediumHighBrush}" />
+                  <TextBlock Grid.Row="2" Grid.Column="1" Text="Output" />
+                  <TextBlock Grid.Row="2" Grid.Column="2" x:Name="OutCount" TextAlignment="Right" FontWeight="SemiBold" />
+                  <TextBlock Grid.Row="2" Grid.Column="3" x:Name="OutShare" Classes="note" TextAlignment="Right" />
+                </Grid>
+              </Grid>
+            </Grid>
+          </Border>
+        </Grid>
+      </Grid>
+    </ScrollViewer>
+    <StackPanel x:Name="NoData" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+      <TextBlock x:Name="NoDataTitle" Classes="chartHeading" TextAlignment="Center" />
+      <TextBlock x:Name="NoDataHint" Classes="note" TextAlignment="Center" />
+    </StackPanel>
+  </Panel>
+</UserControl>

@@ -72,6 +72,9 @@ public partial class MainWindow : Window
         Closed += (_, _) => lifetime.Cancel();
         AddHandler(KeyDownEvent, HandleKeys, RoutingStrategies.Tunnel);
         ActivityCard.SessionOpened += async row => await ShowDetails(row, Section.Sessions);
+        ChartMode.IsCheckedChanged += (_, _) => SwitchMode(ChartMode.IsChecked == true);
+        Charts.GroupingChanged += UpdateCharts;
+        Charts.RowOpened += async row => await ShowDetails(row, Charts.Grouping);
         ReportArea.SizeChanged += (_, _) => FitReport();
         Divider.DragCompleted += (_, _) => inspectorWidth = Workspace.ColumnDefinitions[2].Width.Value;
         Divider.AddHandler(KeyDownEvent, (_, e) =>
@@ -86,9 +89,41 @@ public partial class MainWindow : Window
     private double? inspectorWidth;
     private bool fitting;
 
+    private void SwitchMode(bool chart)
+    {
+        Charts.IsVisible = chart;
+        PowerSummary.IsVisible = Workspace.IsVisible = !chart;
+        KeysHint.Text = chart
+            ? "Ctrl + Tab   Switch view    ·    ← →   Inspect chart    ·    F5   Refresh"
+            : "Alt + 1–5   Views    ·    ↑ ↓   Rows    ·    Enter   Details    ·    F5   Refresh";
+        if (chart) UpdateCharts();
+        else Fit();
+        UpdateExport();
+    }
+
+    private Report BuildReport(Section group) =>
+        Report.Build(scan.Events, group, today, DayCounts[Math.Max(0, RangeFilter.SelectedIndex)],
+            (ProjectFilter.SelectedItem as Choice)?.Value, (ModelFilter.SelectedItem as Choice)?.Value);
+
+    private void UpdateCharts()
+    {
+        if (!Charts.IsVisible || report == null) return;
+        Charts.SetReport(Charts.Grouping == section ? report : BuildReport(Charts.Grouping), scan.Files == 0);
+    }
+
+    private void UpdateExport() =>
+        ExportButton.IsEnabled = !busy && (Charts.IsVisible ? Charts.RankedRows.Count : displayed.Count) > 0;
+
     private async void HandleKeys(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.F5)
+        if (e.Key == Key.Tab && e.KeyModifiers == KeyModifiers.Control)
+        {
+            e.Handled = true;
+            var next = Charts.IsVisible ? PowerMode : ChartMode;
+            next.IsChecked = true;
+            next.Focus();
+        }
+        else if (e.Key == Key.F5)
         {
             e.Handled = true;
             await Refresh();
@@ -96,10 +131,11 @@ public partial class MainWindow : Window
         else if (e.KeyModifiers == KeyModifiers.Alt && e.Key is >= Key.D1 and <= Key.D5)
         {
             e.Handled = true;
+            PowerMode.IsChecked = true;
             ChangeView((Section)(e.Key - Key.D1));
             Rows.Focus();
         }
-        else if (e.Key == Key.Escape && overlayInspector)
+        else if (e.Key == Key.Escape && overlayInspector && !Charts.IsVisible)
         {
             e.Handled = true;
             ToggleInspector(this, e);
@@ -165,17 +201,17 @@ public partial class MainWindow : Window
             bool narrow = w < 1010;
             Layout.Classes.Set("short", h <= 750);
             Layout.Classes.Set("small", w < 900);
+            Layout.Classes.Set("narrow", w < 790);
             if (report != null) UpdateSummary(report.All, w);
             Layout.Classes.Set("wide", w >= 1500);
             Summary.MinHeight = h <= 750 ? 59 : 69;
             // Allow for the wider date filter and different font metrics on Linux.
-            AppName.IsVisible = w >= (OperatingSystem.IsWindows() ? 1010 : 1040);
+            PowerCaption.IsVisible = ChartCaption.IsVisible = w >= (OperatingSystem.IsWindows() ? 900 : 940);
             Commands.ColumnSpacing = w < 1100 ? 3 : 6;
-            AppName.FontSize = w < 1100 ? 13 : 15;
-            SourceCaption.IsVisible = ExportCaption.IsVisible = w >= (OperatingSystem.IsWindows() ? 875 : 900);
-            ProjectFilter.Width = w < 1100 ? 138 : 152;
-            ModelFilter.Width = w < 1100 ? 154 : 157;
-            RangeFilter.Width = OperatingSystem.IsWindows() ? 148 : 162;
+            SourceCaption.IsVisible = ExportCaption.IsVisible = w >= (OperatingSystem.IsWindows() ? 1040 : 1130);
+            ProjectFilter.Width = w < 790 ? 125 : w < 1100 ? 138 : 152;
+            ModelFilter.Width = w < 790 ? 137 : w < 1100 ? 154 : 157;
+            RangeFilter.Width = (OperatingSystem.IsWindows() ? 148 : 162) - (w < 790 ? 20 : 0);
             KeysHint.IsVisible = w >= 1030;
             LimitBox.IsVisible = w >= 825;
             if (!narrow || Selection == null) overlayInspector = false;
@@ -233,7 +269,7 @@ public partial class MainWindow : Window
             busy = false;
             RefreshButton.IsEnabled = LimitBox.IsEnabled = SourceButton.IsEnabled = true;
             Loading.IsVisible = false;
-            ExportButton.IsEnabled = displayed.Count > 0;
+            UpdateExport();
         }
     }
 
@@ -285,21 +321,21 @@ public partial class MainWindow : Window
         _ => $"{minutes}-minute limit"
     };
 
-    private static string Short(long n) => n switch
+    internal static string Short(long n) => n switch
     {
         >= 1_000_000_000 => $"{n / 1e9:0.##}B", >= 1_000_000 => $"{n / 1e6:0.##}M",
         >= 1_000 => $"{n / 1e3:0.#}K", _ => n.ToString("N0")
     };
 
-    private static string Percent(double ratio) => ratio is > 0 and < 0.001 ? "<0.1%" : $"{ratio * 100:0.#}%";
+    internal static string Percent(double ratio) => ratio is > 0 and < 0.001 ? "<0.1%" : $"{ratio * 100:0.#}%";
 
     private void Update()
     {
         Layout.Classes.Set("sessions", section == Section.Sessions);
         Layout.Classes.Set("threads", section == Section.Subagents);
         for (int i = 0; i < navigation.Length; i++) navigation[i].Classes.Set("chosen", i == (int)section);
-        report = Report.Build(scan.Events, section, today, DayCounts[Math.Max(0, RangeFilter.SelectedIndex)],
-            (ProjectFilter.SelectedItem as Choice)?.Value, (ModelFilter.SelectedItem as Choice)?.Value);
+        report = BuildReport(section);
+        UpdateCharts();
         ToolTip.SetTip(ProjectFilter, (ProjectFilter.SelectedItem as Choice)?.Value ?? "All projects");
         ToolTip.SetTip(ModelFilter, ModelFilter.SelectedItem?.ToString());
         ToolTip.SetTip(RangeFilter, RangeFilter.SelectedItem);
@@ -392,7 +428,7 @@ public partial class MainWindow : Window
         if (Rows.SelectedIndex >= 0) Rows.ScrollIntoView(Rows.SelectedIndex);
         TotalRow.IsVisible = displayed.Count > 0 && section is Section.Projects or Section.Models or Section.Reasoning;
         SelectionTotal.Content = TotalRow.IsVisible ? FormatRow(null) : null;
-        ExportButton.IsEnabled = displayed.Count > 0 && !busy;
+        UpdateExport();
         UpdateInspector();
         DayRows.Children.Clear();
         dailyDirty = true;

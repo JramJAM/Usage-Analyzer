@@ -77,8 +77,10 @@ public partial class MainWindow
     private async void HelpClick(object? sender, RoutedEventArgs e)
     {
         var dialog = new InfoWindow("How it works", "How it works",
-            "Use Alt+1 through Alt+5 to switch views. Select a column to sort and use the arrow keys to inspect rows. Press Enter or double-click a row for full details.");
+            "Use Ctrl+Tab to switch between Power View and Chart View. Both use the same project, model and date filters.");
         void Explain(string title, string description) => dialog.Card(title).Children.Add(Label(description));
+        Explain("Chart View", "Choose a token count to change the line and the ranked bars. Point to the line or focus it and press Left or Right for exact counts. Choose Today for hourly totals. Open a bar for details.");
+        Explain("Power View", "Use Alt+1 through Alt+5 to open a report. Select a column to sort and use the arrow keys to inspect rows. Press Enter or double-click a row for full details.");
         Explain("Inspector and activity", "Drag the inspector divider or focus it and use Left or Right. Select a linked session for details about its work in the current row. On large windows the seven-day grid compares daily totals across rows.");
         Explain("Estimated share", "Each row’s new input plus output is divided by the same total for your selection. Each token has equal weight. This helps compare projects, but actual allowance use can vary by model, caching and other factors.");
         Explain("Token counts", "Total tokens include all input and output. Cached input is part of input. Reasoning tokens are part of output. New input is what remains after subtracting cached input. Unknown means the log did not specify a model or effort.");
@@ -105,25 +107,28 @@ public partial class MainWindow
         var last = row.Entries[^1].At.LocalDateTime;
         InspectorTime.Text = first == last ? $"{first:MMM d, HH:mm}" : $"{first:MMM d, HH:mm} – {last:MMM d, HH:mm}";
         ToolTip.SetTip(InspectorTime, $"{first:g} – {last:g}");
-        FilterCaption.Text = FilterTitle;
+        FilterCaption.Text = FilterTitle(section);
         FilterButton.IsVisible = CanFilter(row, section);
         PopulateDetails(row, section);
         InspectorScroll.Offset = default;
     }
 
-    private string FilterTitle => section == Section.Projects ? "Filter to project" : "Filter to model";
-    private ComboBox RowFilter => section == Section.Projects ? ProjectFilter : ModelFilter;
+    private static string FilterTitle(Section view) => view == Section.Projects ? "Filter to project" : "Filter to model";
+    private ComboBox RowFilter(Section view) => view == Section.Projects ? ProjectFilter : ModelFilter;
 
     private bool CanFilter(Breakdown row, Section view) =>
-        view is Section.Projects or Section.Models && (RowFilter.SelectedItem as Choice)?.Value != row.Key;
+        view is Section.Projects or Section.Models && (RowFilter(view).SelectedItem as Choice)?.Value != row.Key;
 
     private void FilterSelection(object? sender, RoutedEventArgs e)
     {
-        if (Selection is { } row && CanFilter(row, section)) FilterTo(row);
+        if (Selection is { } row && CanFilter(row, section)) FilterTo(row, section);
     }
 
-    private void FilterTo(Breakdown row) =>
-        RowFilter.SelectedItem = RowFilter.Items.OfType<Choice>().First(c => c.Value == row.Key);
+    private void FilterTo(Breakdown row, Section view)
+    {
+        var filter = RowFilter(view);
+        filter.SelectedItem = filter.Items.OfType<Choice>().First(c => c.Value == row.Key);
+    }
 
     private async void OpenRow(object? sender, RoutedEventArgs e)
     {
@@ -148,7 +153,7 @@ public partial class MainWindow
             $"{entries[0].At.LocalDateTime:g} – {entries[^1].At.LocalDateTime:g}   ·   {v.Sessions:N0} {(v.Sessions == 1 ? "session" : "sessions")}");
         PopulateDetails(row, view, dialog);
         if (CanFilter(row, view))
-            dialog.AddAction(FilterTitle).Click += (_, _) => { FilterTo(row); dialog.Close(); };
+            dialog.AddAction(FilterTitle(view)).Click += (_, _) => { FilterTo(row, view); dialog.Close(); };
         await dialog.ShowDialog(this);
     }
 
@@ -211,14 +216,16 @@ public partial class MainWindow
 
     private async void ExportClick(object? sender, RoutedEventArgs e)
     {
-        if (displayed.Count == 0 || busy) return;
-        var csv = Report.Csv(section, displayed);
+        var rows = Charts.IsVisible ? Charts.RankedRows : displayed;
+        if (rows.Count == 0 || busy) return;
+        var group = Charts.IsVisible ? Charts.Grouping : section;
+        var csv = Report.Csv(group, rows);
         try
         {
             using var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = "Save usage report with names, dates and token counts",
-                SuggestedFileName = $"usage-{section.ToString().ToLowerInvariant()}-{today:yyyy-MM-dd}.csv",
+                SuggestedFileName = $"usage-{group.ToString().ToLowerInvariant()}-{today:yyyy-MM-dd}.csv",
                 DefaultExtension = "csv", ShowOverwritePrompt = true,
                 FileTypeChoices = [new FilePickerFileType("CSV report") { Patterns = ["*.csv"] }]
             });

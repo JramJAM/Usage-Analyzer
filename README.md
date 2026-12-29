@@ -9,8 +9,8 @@ The app reads local session history without changing it. It works offline and ne
 ## Getting Started
 
 1. Open **JAM Usage Analyzer**. The first scan can take a few seconds.
-2. Start with **Projects**. The app shows the last seven calendar days, including today. Choose **All time** to include older activity.
-3. Select a project row to see its counts in the **Inspector** and its sessions below the report. Choose **Filter to project** to keep that project selected as you switch views.
+2. The app opens in **Power View** on the **Projects** report. It shows the last seven calendar days, including today. Choose **All time** to include older activity.
+3. Select a project row to see its counts in the **Inspector** and its sessions below the report. For a visual overview, choose **Chart View** at the top left.
 4. Press **F5** or select the refresh button to pick up new activity.
 
 The **sun** (light) or **moon** (dark) just left of **Data source** shows the current mode. The app follows your desktop by default. Select the icon to switch modes. The app remembers your choice the next time you open it.
@@ -25,7 +25,22 @@ The examples below use fictional projects and sample counts.
 
 ## How to Use
 
-### Read the workspace
+### Switch views
+
+Use **Power View** for exact counts and **Chart View** to spot trends. Select either button at the top left or press **Ctrl+Tab**. In narrow windows, look for the table and bar chart icons. Both views use the same project, model and date filters. Switching views keeps your place in the table.
+
+### Explore Chart View
+
+Choose **Total tokens**, **New input + output** or **Subagent tokens** at the top. The line and the bars below it follow that choice. Point to a summary for the exact count.
+
+![Chart View with a week of daily totals, projects ranked by token count and a ring showing the token mix](docs/screenshots/charts.png)
+
+- The line starts with the busiest period highlighted. Point anywhere on the chart to see the count for that period. With the chart focused, use **Left** and **Right** to move between points, or **Home** and **End** to jump to the first and last points.
+- Choose **Today** for hourly counts. Longer ranges show days or groups of days. The chart heading shows the size of each group.
+- Use **Compare** to rank projects, models or reasoning levels. Each percentage shows that row’s share of the selected count. Select a bar for details. For a project or model, use the filter button in the details window to narrow both views.
+- **Token mix** always divides the total into cached input, new input and output. The three parts add up to the total. Reasoning is already included in output.
+
+### Read Power View
 
 Select one of the five numbered tabs or use **Alt+1** for Projects, **Alt+2** for Models, **Alt+3** for Reasoning, **Alt+4** for Subagents and **Alt+5** for Sessions. The filters above the tabs stay in effect when you change views.
 
@@ -82,7 +97,7 @@ Use **Data source → Choose folder** to select a local Codex home folder or eit
 
 ### Save a report
 
-Select **Export CSV**, choose a local folder, and save the file with a `.csv` extension. The file includes the current rows in their displayed order, with exact counts, timestamps and percentages. It omits full project paths and session IDs. Review project names and usage details before sharing the file.
+Select **Export CSV**, choose a local folder, and save the file with a `.csv` extension. Power View exports the current table in its displayed order. Chart View exports the rows under **Compare** in the order of the bars. Both include exact counts, timestamps and percentages. The file omits full project paths and session IDs. Review project names and usage details before sharing the file.
 
 ## System Requirements
 

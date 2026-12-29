@@ -76,6 +76,12 @@ internal static class TestRunner
                             await Task.Delay(250);
                             Check(window.IsVisible && window.Rows.Items.Count == 4 && window.ActivityCard.Bounds.Width > 0,
                                 "Native dashboard layout");
+                            window.ChartMode.IsChecked = true;
+                            window.UpdateLayout();
+                            Check(window.Charts.Trend.IsEffectivelyVisible && window.Charts.Trend.Bounds.Width > 0 &&
+                                window.Charts.RankedRows.Count == 4, "Native Chart View layout");
+                            window.PowerMode.IsChecked = true;
+                            window.UpdateLayout();
                             if (colors.ContrastPreference != ColorContrastPreference.High)
                             {
                                 var initial = window.ActualThemeVariant;
@@ -205,6 +211,30 @@ internal static class TestRunner
         Check(window.ActualThemeVariant == ThemeVariant.Dark, "Expected dark mode.");
         await Capture(window, "projects", 2);
         await Capture(window, "default");
+        window.ChartMode.IsChecked = true;
+        Layout(window);
+        await Capture(window, "charts", 2);
+        await Capture(window, "chart-preview");
+        Click(window.AppearanceButton);
+        await Capture(window, "chart-light");
+        Click(window.AppearanceButton);
+        window.Width = 1024;
+        window.Height = 700;
+        Layout(window);
+        await Capture(window, "chart-small");
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        window.RangeFilter.SelectedIndex = 0;
+        Layout(window);
+        Check(window.Charts.Trend.Bounds.Height >= 150 && window.Charts.Scroller.ScrollBarMaximum.Y > 0,
+            "Keep the hourly plot readable and the lower charts reachable at minimum size.");
+        await Capture(window, "chart-hourly");
+        window.RangeFilter.SelectedIndex = 1;
+        window.Width = 1280;
+        window.Height = 800;
+        window.PowerMode.IsChecked = true;
+        Layout(window);
+        ChartTests.Run(window);
         ThemeTests.CheckWindow(window);
         Layout(window);
         CheckBars();
@@ -345,7 +375,7 @@ internal static class TestRunner
         Check(!window.Daily.IsVisible && window.Inspector.IsVisible && window.ActivityCard.IsVisible,
             "Compact window keeps both panes.");
         await Capture(window, "small");
-        foreach (int width in new[] { 1100, 1040, 1010, 900, 875, 720 })
+        foreach (int width in new[] { 1130, 1100, 1040, 1010, 940, 900, 875, 790, 720 })
         {
             window.Width = width;
             Layout(window);

@@ -23,6 +23,7 @@ internal static class ReportTests
         MetricsAndFilters();
         Delegation();
         Calendar();
+        ChartPeriods();
         Csv();
     }
 
@@ -92,9 +93,9 @@ internal static class ReportTests
         var report = Report.Build([after, first, before, last], Section.Projects, Today.AddHours(10), 3);
         Check(report.Start == start && report.End == Today && report.All.Total == 240, "Inclusive local calendar days");
         Check(report.Periods.SequenceEqual(new[] {
-            new Period(start, start, 120, 0),
-            new Period(start.AddDays(1), start.AddDays(1), 0, 0),
-            new Period(Today, Today, 0, 120)
+            new Period(start, start, 120, 0, 40),
+            new Period(start.AddDays(1), start.AddDays(1), 0, 0, 0),
+            new Period(Today, Today, 0, 120, 40)
         }), "Keep empty leap day and split agent activity");
         var empty = Report.Build([], Section.Models, Today, 0);
         Check(empty.Start == Today && empty.Periods.Single().Total == 0 && empty.Rows.Count == 0,
@@ -102,8 +103,28 @@ internal static class ReportTests
         var oldest = Main with { At = Local(Today.AddDays(-60)) };
         var wide = Report.Build([after, Main, oldest], Section.Models, Today, 0);
         Check(wide.Start == Today.AddDays(-60) && wide.Periods.Count == 21 &&
-            wide.Periods.First().End == Today.AddDays(-58) && wide.Periods.Last() == new Period(Today, Today, 120, 0)
+            wide.Periods.First().End == Today.AddDays(-58) && wide.Periods.Last() == new Period(Today, Today, 120, 0, 40)
             && wide.Periods.Sum(p => p.Total) == 240, "Bound all-time buckets and clip the last period to today");
+        Check(ReferenceEquals(wide.ChartPeriods(), wide.Periods) && wide.ChartPeriods().Sum(p => p.Weight) == 80,
+            "Reuse multi-day periods and exclude cached input from chart weight");
+    }
+
+    private static void ChartPeriods()
+    {
+        var first = Main with { At = Local(Today), Session = "solo" };
+        var last = Main with { At = Local(Today.AddDays(1).AddTicks(-1)), Session = "child", Parent = "root", Cached = 0 };
+        var report = Report.Build([first, Main, last, Main with { Project = B }, Main with { Model = "beta" },
+            Main with { At = Local(Today.AddTicks(-1)) }, Main with { At = Local(Today.AddDays(1)) }],
+            Section.Subagents, Today, 1, A, "alpha");
+        var hours = report.ChartPeriods();
+        Check(hours.Count == 24 && hours.Select((p, h) => p.Start == Today.AddHours(h) && p.End == p.Start).All(x => x),
+            "Chart every local hour starting at midnight");
+        Check(hours[0].Main == 120 && hours[1].Total == 0 && hours[12].Weight == 40 &&
+            hours[23].Agents == 120 && hours[23].Weight == 120 && hours.Sum(p => p.Weight) == 200 &&
+            hours.Sum(p => p.Total) == report.All.Total && report.Periods.Single() == new Period(Today, Today, 240, 120, 200),
+            "Keep standalone threads, delegates and empty hours after filtering while Power stays daily");
+        Check(Report.Build([last, Main, first], Section.Projects, Today, 0).ChartPeriods().SequenceEqual(hours),
+            "Use hourly charts for all-time ranges covering one day");
     }
 
     private static void Csv()

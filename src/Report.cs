@@ -36,8 +36,11 @@ internal sealed record Stats(long Input, long Cached, long Output, long Reasonin
     }
 }
 
-internal sealed record Period(DateTime Start, DateTime End, long Main, long Agents)
+internal sealed record Period(DateTime Start, DateTime End, long Main, long Agents, long Weight)
 {
+    public static Period From(DateTime start, DateTime end, Stats? values) =>
+        new(start, end, values?.Main ?? 0, values?.AgentTokens ?? 0, values?.Weight ?? 0);
+
     public long Total => Main + Agents;
     public string Label => Start == End ? Start.ToString("MMM d") : $"{Start:MMM d} – {End:MMM d}";
 }
@@ -50,6 +53,9 @@ internal sealed record Breakdown(string Key, string Name, string Note, Stats Val
 
 internal sealed record Report(Stats All, List<Breakdown> Rows, List<Period> Periods, DateTime Start, DateTime End)
 {
+    private IReadOnlyList<Period>? Hours { get; init; }
+    internal IReadOnlyList<Period> ChartPeriods() => Hours ?? Periods;
+
     public static string ProjectLabel(string path)
     {
         var parts = path.TrimEnd('/', '\\').Split('/', '\\');
@@ -122,10 +128,22 @@ internal sealed record Report(Stats All, List<Breakdown> Rows, List<Period> Peri
         for (int i = 0; i * span < length; i++)
         {
             var values = byPeriod.GetValueOrDefault(i);
-            periods.Add(new(start.AddDays(i * span), start.AddDays(Math.Min(length, (i + 1) * span) - 1),
-                values?.Main ?? 0, values?.AgentTokens ?? 0));
+            periods.Add(Period.From(start.AddDays(i * span), start.AddDays(Math.Min(length, (i + 1) * span) - 1), values));
         }
-        return new(all, rows, periods, start, end);
+        return new(all, rows, periods, start, end) { Hours = length == 1 ? BuildHours(data, start) : null };
+    }
+
+    private static Period[] BuildHours(IEnumerable<Usage> data, DateTime start)
+    {
+        // Subagent rows omit standalone threads, so aggregate from the full filtered data.
+        var byHour = data.GroupBy(e => e.At.LocalDateTime.Hour).ToDictionary(g => g.Key, g => Stats.From(g));
+        var hours = new Period[24];
+        for (int hour = 0; hour < hours.Length; hour++)
+        {
+            var time = start.AddHours(hour);
+            hours[hour] = Period.From(time, time, byHour.GetValueOrDefault(hour));
+        }
+        return hours;
     }
 
     public static string Csv(Section section, IEnumerable<Breakdown> rows)
