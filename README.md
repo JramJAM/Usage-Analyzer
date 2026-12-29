@@ -15,17 +15,24 @@ The app reads local session history without changing it. It works offline and ne
 
 When you open or refresh the app, the **Token activity** and **Sessions** tables in Power View scroll to the newest entries. Scroll up to see earlier dates.
 
-The **sun** (light) or **moon** (dark) just left of **Data source** shows the current mode. The app follows your desktop by default. Select the icon to switch modes. The app remembers your choice the next time you open it.
-
-To follow Windows again, switch back to the mode Windows is using. The app also resumes following your desktop if the desktop changes to match your saved choice. Your desktop settings stay the same.
-
-On Windows the app uses your system accent color. A contrast theme takes priority and temporarily disables the switch.
+The **palette** button near the top right opens **Color themes**. The **sun** or **moon** beside it shows the current mode. Select the sun or moon to switch between light and dark.
 
 The examples below use fictional projects and sample counts.
 
 ![Projects sorted by estimated share with daily main and subagent token counts](docs/screenshots/projects.png)
 
 ## How to Use
+
+### Choose a color theme
+
+Select the **palette** just left of the sun or moon. Use the light or dark button on a card to preview the other version. Select the card to apply it immediately, then choose **Done**. Usage Analyzer remembers your selection.
+
+![Color themes showing the Strawberry dark theme selected, preview buttons and Add/remove themes](docs/screenshots/themes.png)
+
+- **Switch versions** with the sun or moon on the main toolbar. If a theme has no matching partner, this switches to the built-in light or dark mode.
+- **Share themes with JAM Theme Builder** using **Add/remove themes**. Choose **Add themes…** to import a local JSON theme or collection. Existing IDs are skipped. Adding or removing a theme changes the library for both apps. Your original import file stays unchanged. Each app remembers its own selection.
+- **Refresh the list** by reopening Color themes after changing the library in Theme Builder.
+- **Follow your desktop** by selecting **System Default** or by right-clicking or Shift-clicking the toolbar sun or moon. The built-in modes also resume following your desktop when the two modes match. On Windows, System Default uses your system accent color. A contrast theme temporarily takes priority over your selection.
 
 ### Switch views
 

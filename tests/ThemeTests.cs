@@ -1,5 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
@@ -85,6 +90,116 @@ internal static class ThemeTests
         var blocked = new ModePreference(Path.Combine(folder, "appearance.txt"));
         if (blocked.Save(ThemeVariant.Dark)) throw new InvalidOperationException("Report an unwritable setting.");
         preference.Save(ThemeVariant.Default);
+    }
+
+    internal static async Task CheckPicker(MainWindow window, Func<Window, string, int, Task> capture)
+    {
+        static void Check(bool condition, string message)
+        {
+            if (!condition) throw new InvalidOperationException(message);
+        }
+        static void Click(Button button)
+        {
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs(DispatcherPriority.Background);
+        }
+        var app = (App)Application.Current!;
+        var colors = app.PlatformSettings!.GetColorValues();
+        string home = Environment.GetEnvironmentVariable("CODEX_HOME")!;
+        var shared = Path.Combine(home, "theme-builder");
+        var local = Path.Combine(home, "settings");
+        var dark = new PlatformColorValues { ThemeVariant = PlatformThemeVariant.Dark };
+        var contrast = new PlatformColorValues { ContrastPreference = ColorContrastPreference.High };
+        app.LoadAppearance(local, colors, shared);
+        app.RequestedThemeVariant = ThemeVariant.Dark;
+        var original = Read("SystemControlPageBackgroundChromeLowBrush");
+        var row = window.Rows.SelectedItem;
+        Click(window.PaletteButton);
+        var picker = window.OwnedWindows.OfType<PalettePicker>().Single();
+        picker.UpdateLayout();
+        var first = (PaletteCard)picker.Choices.Children[0];
+        Click(first.Variant);
+        Check(first.Preview.Current.Dark && app.SelectedPalette == null && window.ActualThemeVariant == ThemeVariant.Dark,
+            "The preview switch must leave the current appearance untouched.");
+        Click(first.Option);
+        var theme = first.Preview.Current;
+        Check(app.SelectedPalette == theme && first.Check.IsVisible && !picker.SystemCheck.IsVisible &&
+            window.Background is ISolidColorBrush page && page.Color == Color.Parse(theme.Color("appBackground")) &&
+            window.Rows.SelectedItem == row, "Apply a custom palette without disturbing the report.");
+        await capture(picker, "themes", 2);
+        await capture(picker, "themes-preview", 1);
+        Click(picker.Manage);
+        var manager = picker.OwnedWindows.OfType<PaletteManager>().Single();
+        manager.UpdateLayout();
+        Check(manager.Rows.ItemCount == app.Palettes.Themes.Count, "Expose individual variants in the manager.");
+        await capture(manager, "manager", 1);
+        var remove = manager.Rows.GetVisualDescendants().OfType<Button>().First();
+        Click(remove);
+        Check(manager.Confirm.IsVisible && !manager.Rows.IsEnabled, "Confirm before removing a shared theme.");
+        Click(manager.Cancel);
+        Check(!manager.Confirm.IsVisible && !Directory.Exists(shared), "Cancelling must leave the catalog untouched.");
+        var importFile = Path.Combine(home, "sample-theme.json");
+        var sample = theme.Record.DeepClone();
+        sample["id"] = "test-custom";
+        sample["name"] = "Example";
+        sample.AsObject().Remove("pairedThemeId");
+        File.WriteAllText(importFile, sample.ToJsonString());
+        int count = picker.Choices.Children.Count;
+        await manager.Import(importFile);
+        Check(picker.Choices.Children.Count == count + 1 &&
+            new PaletteLibrary(shared).Find("test-custom") != null && app.SelectedPalette == theme,
+            "Imports update the shared library and the open picker without changing the selection.");
+        first = (PaletteCard)picker.Choices.Children[0];
+        Click(manager.Dismiss);
+        picker.Width = 430;
+        Dispatcher.UIThread.RunJobs(DispatcherPriority.Background);
+        picker.UpdateLayout();
+        await capture(picker, "picker-small", 1);
+        Check(picker.Choices.Columns == 1 && first.Check.IsVisible, $"Keep selections when resizing to one column. {picker.Bounds}, {picker.Choices.Columns}, {first.Check.IsVisible}");
+        Click(picker.Done);
+        await capture(window, "themed", 1);
+        Click(window.AppearanceButton);
+        Check(app.SelectedPalette == app.Palettes.Partner(theme) && window.Sun.IsVisible, "Switch within a pair.");
+        await capture(window, "themed-light", 1);
+        Click(window.AppearanceButton);
+        app.LoadAppearance(local, dark, shared);
+        Check(app.SelectedPalette?.Id == theme.Id && app.RequestedThemeVariant == ThemeVariant.Dark,
+            "Keep a custom selection when the desktop matches on restart.");
+        app.ApplyContrast(contrast);
+        Check(app.HighContrast && !window.AppearanceButton.IsEnabled && app.RequestedThemeVariant == ThemeVariant.Default,
+            "High contrast takes priority over custom resources.");
+        app.ApplyContrast(dark);
+        Check(Read("SystemControlPageBackgroundChromeLowBrush") == Color.Parse(theme.Color("appBackground")),
+            "Leaving high contrast restores custom colors.");
+        var point = window.AppearanceButton.TranslatePoint(new Point(12, 12), window)!.Value;
+        window.MouseMove(point, RawInputModifiers.Shift);
+        window.MouseDown(point, MouseButton.Left, RawInputModifiers.Shift);
+        window.MouseUp(point, MouseButton.Left, RawInputModifiers.Shift);
+        Dispatcher.UIThread.RunJobs(DispatcherPriority.Background);
+        Check(app.SelectedPalette == null && app.RequestedThemeVariant == ThemeVariant.Default,
+            "Shift-click restores System Default.");
+        app.ChoosePalette(app.Palettes.Find(theme.Id));
+        window.MouseDown(point, MouseButton.Right, RawInputModifiers.None);
+        window.MouseUp(point, MouseButton.Right, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs(DispatcherPriority.Background);
+        Check(app.SelectedPalette == null && app.RequestedThemeVariant == ThemeVariant.Default,
+            "Right-click restores System Default.");
+        app.ChoosePalette(app.Palettes.Find(theme.Id));
+        var external = new PaletteLibrary(shared);
+        external.Remove(theme.Id);
+        Click(window.PaletteButton);
+        picker = window.OwnedWindows.OfType<PalettePicker>().Single();
+        Check(app.SelectedPalette == null && picker.SystemCheck.IsVisible && app.Palettes.Find(theme.Id) == null &&
+            !File.Exists(Path.Combine(local, "color-themes.json")), "Read Theme Builder edits on open, using one library.");
+        picker.SystemChoice.Focus();
+        picker.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
+        Check(app.SelectedPalette == app.Palettes.Themes[0], "Down applies the first card.");
+        Click(picker.SystemChoice);
+        Check(app.SelectedPalette == null && picker.SystemCheck.IsVisible, "Select System Default from the picker.");
+        Click(picker.Done);
+        app.LoadAppearance(local, colors);
+        app.RequestedThemeVariant = ThemeVariant.Dark;
+        Check(Read("SystemControlPageBackgroundChromeLowBrush") == original, "Remove all custom overrides.");
     }
 
     internal static void CheckWindow(MainWindow window)

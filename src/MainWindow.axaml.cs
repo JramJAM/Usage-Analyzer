@@ -39,9 +39,19 @@ public partial class MainWindow : Window
         InitializeComponent();
         var app = (App)Application.Current!;
         ActualThemeVariantChanged += (_, _) => UpdateAppearanceButton();
-        app.ContrastChanged += UpdateAppearanceButton;
-        Closed += (_, _) => app.ContrastChanged -= UpdateAppearanceButton;
+        app.AppearanceChanged += UpdateAppearanceButton;
+        Closed += (_, _) => app.AppearanceChanged -= UpdateAppearanceButton;
         UpdateAppearanceButton();
+        AppearanceButton.RightTapped += (_, e) =>
+        {
+            e.Handled = true;
+            ChangeAppearance(reset: true);
+        };
+        AppearanceButton.AddHandler(PointerReleasedEvent, (_, e) =>
+        {
+            resetOnClick = e.KeyModifiers == KeyModifiers.Shift;
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => resetOnClick = false);
+        }, RoutingStrategies.Tunnel);
         InstallLicenseCorner();
         folder = defaultHome;
         navigation = [ProjectsButton, ModelsButton, ReasoningButton, SubagentsButton, SessionsButton];
@@ -61,9 +71,7 @@ public partial class MainWindow : Window
             TransparencyLevelHint = [WindowTransparencyLevel.Mica, WindowTransparencyLevel.None];
             PropertyChanged += (_, e) =>
             {
-                if (e.Property != ActualTransparencyLevelProperty) return;
-                if (ActualTransparencyLevel == WindowTransparencyLevel.Mica) Background = Brushes.Transparent;
-                else ClearValue(BackgroundProperty);
+                if (e.Property == ActualTransparencyLevelProperty) UpdateBackdrop();
             };
         }
         Fit();
@@ -155,13 +163,33 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SwitchAppearance(object? sender, RoutedEventArgs e)
+    private async void OpenPalettes(object? sender, RoutedEventArgs e)
     {
-        if (!((App)Application.Current!).ToggleMode())
+        var app = (App)Application.Current!;
+        app.RefreshPalettes(reload: true);
+        await new PalettePicker(app).ShowDialog(this);
+        PaletteButton.Focus();
+    }
+
+    private bool resetOnClick;
+    private void SwitchAppearance(object? sender, RoutedEventArgs e) => ChangeAppearance(resetOnClick);
+
+    private void ChangeAppearance(bool reset)
+    {
+        var app = (App)Application.Current!;
+        if (!(reset ? app.ChoosePalette(null) : app.ToggleMode()))
         {
             Status.Text = "Appearance changed but could not be saved.";
             ToolTip.SetTip(Status, "Check write access to your local app settings folder.");
         }
+    }
+
+    private void UpdateBackdrop()
+    {
+        var app = (App)Application.Current!;
+        if (ActualTransparencyLevel == WindowTransparencyLevel.Mica && app.SelectedPalette == null && !app.HighContrast)
+            Background = Brushes.Transparent;
+        else ClearValue(BackgroundProperty);
     }
 
     private void UpdateAppearanceButton()
@@ -169,10 +197,16 @@ public partial class MainWindow : Window
         bool dark = ActualThemeVariant == ThemeVariant.Dark;
         Moon.IsVisible = dark;
         Sun.IsVisible = !dark;
-        AppearanceButton.IsEnabled = !((App)Application.Current!).HighContrast;
-        string action = !AppearanceButton.IsEnabled ? "System contrast theme is active" :
+        var app = (App)Application.Current!;
+        UpdateBackdrop();
+        AppearanceButton.IsEnabled = !app.HighContrast;
+        var selected = app.SelectedPalette;
+        var partner = selected == null ? null : app.Palettes.Partner(selected);
+        string action = app.HighContrast ? "System contrast theme is active" :
+            partner != null ? $"Switch to {partner.Name} ({partner.Mode})" :
             dark ? "Switch to light mode" : "Switch to dark mode";
-        ToolTip.SetTip(AppearanceButton, action);
+        ToolTip.SetTip(PaletteButton, selected == null ? "Color themes" : $"Color themes · {selected.Name} ({selected.Mode})");
+        ToolTip.SetTip(AppearanceButton, action + ". Right-click or Shift-click to restore System Default.");
         AutomationProperties.SetName(AppearanceButton, action);
     }
 
@@ -206,9 +240,9 @@ public partial class MainWindow : Window
             Layout.Classes.Set("wide", w >= 1500);
             Summary.MinHeight = h <= 750 ? 59 : 69;
             // Allow for the wider date filter and different font metrics on Linux.
-            PowerCaption.IsVisible = ChartCaption.IsVisible = w >= (OperatingSystem.IsWindows() ? 900 : 940);
+            PowerCaption.IsVisible = ChartCaption.IsVisible = w >= (OperatingSystem.IsWindows() ? 935 : 975);
             Commands.ColumnSpacing = w < 1100 ? 3 : 6;
-            SourceCaption.IsVisible = ExportCaption.IsVisible = w >= (OperatingSystem.IsWindows() ? 1040 : 1130);
+            SourceCaption.IsVisible = ExportCaption.IsVisible = w >= (OperatingSystem.IsWindows() ? 1075 : 1165);
             ProjectFilter.Width = w < 790 ? 125 : w < 1100 ? 138 : 152;
             ModelFilter.Width = w < 790 ? 137 : w < 1100 ? 154 : 157;
             RangeFilter.Width = (OperatingSystem.IsWindows() ? 148 : 162) - (w < 790 ? 20 : 0);

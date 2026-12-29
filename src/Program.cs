@@ -13,7 +13,7 @@ internal static class Program
         var window = new MainWindow(false);
         var license = new LicenseWindow();
         string support = Path.Combine(AppContext.BaseDirectory, "app");
-        bool ok = window.Icon != null && window.LicenseTarget.Width == 8 &&
+        bool ok = new PaletteLibrary(null).Themes.Count > 0 && window.Icon != null && window.LicenseTarget.Width == 8 &&
             license.Terms.Text == File.ReadAllText(Path.Combine(support, "LICENSE")) &&
             File.Exists(Path.Combine(support, "README.md")) &&
             File.Exists(Path.Combine(support, "THIRD-PARTY-NOTICES.txt"));

@@ -32,6 +32,7 @@ internal static class TestRunner
             Environment.SetEnvironmentVariable("CODEX_HOME", home.FullName);
             ReaderTests.Run();
             ReportTests.Run();
+            PaletteLibraryTests.Run();
             CheckExport(home.FullName).GetAwaiter().GetResult();
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
             var builder = native ? App.DesktopBuilder() : AppBuilder.Configure<App>().UseSkia()
@@ -97,6 +98,10 @@ internal static class TestRunner
                                     "Switching back must resume desktop appearance.");
                                 app.LoadAppearance(preferences, colors);
                                 Check(app.RequestedThemeVariant == ThemeVariant.Default, "Stay automatic on the next startup.");
+                                var palette = app.Palettes.Themes[0];
+                                Check(app.ChoosePalette(palette) && app.ToggleMode() &&
+                                    app.SelectedPalette == app.Palettes.Partner(palette) && app.ChoosePalette(null),
+                                    "Apply a native palette, switch to its partner and restore System Default.");
                             }
                             await LicenseTests.RunNative(window);
                         }
@@ -282,6 +287,7 @@ internal static class TestRunner
         Check(window.ActualThemeVariant == ThemeVariant.Dark, "Expected dark mode.");
         await Capture(window, "projects", 2);
         await Capture(window, "default");
+        await ThemeTests.CheckPicker(window, Capture);
         window.ChartMode.IsChecked = true;
         Layout(window);
         await Capture(window, "charts", 2);
@@ -446,11 +452,12 @@ internal static class TestRunner
         Check(!window.Daily.IsVisible && window.Inspector.IsVisible && window.ActivityCard.IsVisible,
             "Compact window keeps both panes.");
         await Capture(window, "small");
-        foreach (int width in new[] { 1130, 1100, 1040, 1010, 940, 900, 875, 790, 720 })
+        foreach (int width in new[] { 1165, 1130, 1100, 1075, 1040, 1010, 975, 940, 935, 900, 875, 790, 720 })
         {
             window.Width = width;
             Layout(window);
-            Check(window.RefreshButton.Bounds.Right < window.AppearanceButton.Bounds.Left &&
+            Check(window.RefreshButton.Bounds.Right < window.PaletteButton.Bounds.Left &&
+                window.PaletteButton.Bounds.Right < window.AppearanceButton.Bounds.Left &&
                 window.AppearanceButton.Bounds.Right < window.SourceButton.Bounds.Left &&
                 window.HelpButton.Bounds.Right <= window.Commands.Bounds.Width,
                 $"Toolbar clipped at {width}: help ends at {window.HelpButton.Bounds.Right} of {window.Commands.Bounds.Width}.");

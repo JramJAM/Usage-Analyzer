@@ -1,0 +1,67 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="UsageAnalyzer.PalettePicker" Title="Color themes — JAM Usage Analyzer"
+        Width="1056" Height="730" MinWidth="350" MinHeight="320"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <Window.Styles>
+    <Style Selector="Button.choice">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="CornerRadius" Value="11" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}"
+              BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}"
+              Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}" />
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.choice:pointerover">
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseMediumHighBrush}" />
+    </Style>
+    <Style Selector="Button.choice.chosen">
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+      <Setter Property="BorderThickness" Value="3" />
+    </Style>
+    <Style Selector="Button.choice:focus-visible">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentInk}" />
+      <Setter Property="BorderThickness" Value="3" />
+    </Style>
+  </Window.Styles>
+  <Grid Margin="16" RowDefinitions="Auto,*,Auto" RowSpacing="8">
+    <StackPanel Margin="6,0" Spacing="4">
+      <WrapPanel>
+        <TextBlock Text="Color themes" FontSize="23" FontWeight="Bold" Margin="0,0,16,0" />
+        <TextBlock x:Name="Hint" TextWrapping="Wrap" />
+      </WrapPanel>
+      <TextBlock x:Name="Warning" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+    <ScrollViewer Grid.Row="1" x:Name="Viewport" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+      <StackPanel Margin="0,0,8,0">
+        <Button x:Name="SystemChoice" Classes="choice" Margin="6" Padding="14,10" MinHeight="54"
+                AutomationProperties.Name="System Default" AutomationProperties.HelpText="Follow desktop colors and appearance.">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+            <PathIcon Width="19" Height="17" Data="M0,0 H20 V14 H11 V17 H16 V19 H4 V17 H9 V14 H0 Z M2,2 V12 H18 V2 Z" />
+            <WrapPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Text="System Default" FontSize="15" FontWeight="SemiBold" Margin="0,0,10,0" />
+              <TextBlock Text="Follow desktop colors and appearance." TextWrapping="Wrap" />
+            </WrapPanel>
+            <PathIcon Grid.Column="2" x:Name="SystemCheck" Data="{StaticResource ThemeCheck}" />
+          </Grid>
+        </Button>
+        <UniformGrid x:Name="Choices" Columns="3" />
+      </StackPanel>
+    </ScrollViewer>
+    <Grid Grid.Row="2" RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" Margin="6,0" RowSpacing="6">
+      <TextBlock x:Name="Selection" AutomationProperties.LiveSetting="Polite" Margin="0,0,8,0" />
+      <StackPanel x:Name="Actions" Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <Button x:Name="Manage" Content="Add/remove themes" Click="ManageThemes" Padding="12,6" />
+        <Button x:Name="Done" Content="Done" Classes="accent" Click="Dismiss" IsCancel="True"
+                MinWidth="78" Padding="12,6" HorizontalContentAlignment="Center" />
+      </StackPanel>
+    </Grid>
+  </Grid>
+</Window>

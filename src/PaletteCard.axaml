@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="UsageAnalyzer.PaletteCard" Margin="6">
+  <Grid>
+    <Button x:Name="Option" Classes="choice" />
+    <Grid Margin="13" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" IsHitTestVisible="False">
+      <!-- A fixed, fictional miniature. Never bind a preview to the open report. -->
+      <Viewbox x:Name="Sample" Stretch="Uniform" MaxHeight="138">
+        <Border Width="288" Height="112" Background="{DynamicResource appBackground}"
+                BorderBrush="{DynamicResource controlBorder}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+          <Grid RowDefinitions="28,*">
+            <Border Background="{DynamicResource navigationBackground}" CornerRadius="5,5,0,0" Padding="8,4">
+              <DockPanel LastChildFill="False">
+                <Border DockPanel.Dock="Right" Background="{DynamicResource primaryAction}" CornerRadius="3" Padding="8,1">
+                  <TextBlock Text="Export" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource onPrimaryAction}" />
+                </Border>
+                <TextBlock Text="Chart View" FontWeight="Bold" FontSize="11" Foreground="{DynamicResource navigationText}" />
+              </DockPanel>
+            </Border>
+            <Grid Grid.Row="1" Margin="8,7" ColumnDefinitions="*,100" ColumnSpacing="7">
+              <Border Background="{DynamicResource surface}" BorderBrush="{DynamicResource decorativeBorder}"
+                      BorderThickness="1" Padding="6,4" CornerRadius="4">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Token usage" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource primaryText}" />
+                  <Canvas Width="144" Height="40">
+                    <Path Data="M0,8 H144 M0,23 H144 M0,38 H144" Stroke="{DynamicResource decorativeBorder}" />
+                    <Path Data="M0,33 L24,22 48,28 72,9 96,18 120,4 144,13 V39 H0 Z" Fill="{DynamicResource graphicAccent}" Opacity=".14" />
+                    <Path Data="M0,33 L24,22 48,28 72,9 96,18 120,4 144,13" Stroke="{DynamicResource graphicAccent}" StrokeThickness="2.4" />
+                  </Canvas>
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="1" Background="{DynamicResource surface}" BorderBrush="{DynamicResource decorativeBorder}"
+                      BorderThickness="1" Padding="7,4" CornerRadius="4">
+                <StackPanel Spacing="7">
+                  <TextBlock Text="Projects" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource primaryText}" />
+                  <Border Height="6" Background="{DynamicResource graphicAccent}" CornerRadius="2" />
+                  <Border Height="6" Width="58" HorizontalAlignment="Left" Background="{DynamicResource graphicAccent}" CornerRadius="2" />
+                  <Border Height="6" Width="36" HorizontalAlignment="Left" Background="{DynamicResource graphicAccent}" CornerRadius="2" />
+                </StackPanel>
+              </Border>
+            </Grid>
+          </Grid>
+        </Border>
+      </Viewbox>
+      <UniformGrid Grid.Row="1" x:Name="Swatches" Columns="5" Rows="1" Height="14" />
+      <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" MinHeight="28" ColumnSpacing="8">
+        <TextBlock x:Name="Caption" FontSize="15" FontWeight="SemiBold" />
+        <PathIcon Grid.Column="1" x:Name="Check" Data="{StaticResource ThemeCheck}" />
+        <Border Grid.Column="2" Width="80">
+          <TextBlock x:Name="Badge" Classes="secondary" HorizontalAlignment="Right" />
+        </Border>
+      </Grid>
+      <TextBlock x:Name="Description" Grid.Row="3" Classes="secondary" MinHeight="17" />
+    </Grid>
+    <Button x:Name="Variant" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,13,36"
+            Width="80" Height="28" HorizontalContentAlignment="Center" Padding="5,2">
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <PathIcon x:Name="Sun" Data="{StaticResource SunIcon}" Width="14" Height="14" />
+        <PathIcon x:Name="Moon" Data="{StaticResource MoonIcon}" Width="14" Height="14" />
+        <TextBlock x:Name="Mode" />
+      </StackPanel>
+    </Button>
+  </Grid>
+</UserControl>

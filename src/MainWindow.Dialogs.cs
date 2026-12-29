@@ -81,6 +81,7 @@ public partial class MainWindow
         void Explain(string title, string description) => dialog.Card(title).Children.Add(Label(description));
         Explain("Chart View", "Choose a token count to change the line and the ranked bars. Point to the line or focus it and press Left or Right for exact counts. Choose Today for hourly totals. Open a bar for details.");
         Explain("Power View", "Use Alt+1 through Alt+5 to open a report. Select a column to sort and use the arrow keys to inspect rows. Press Enter or double-click a row for full details.");
+        Explain("Color themes", "Select the palette beside the sun or moon. Choose a card to apply it. Themes you add or remove are shared with JAM Theme Builder. Right-click the sun or moon to restore System Default.");
         Explain("Inspector and activity", "Drag the inspector divider or focus it and use Left or Right. Select a linked session for details about its work in the current row. On large windows the seven-day grid compares daily totals across rows.");
         Explain("Estimated share", "Each row’s new input plus output is divided by the same total for your selection. Each token has equal weight. This helps compare projects, but actual allowance use can vary by model, caching and other factors.");
         Explain("Token counts", "Total tokens include all input and output. Cached input is part of input. Reasoning tokens are part of output. New input is what remains after subtracting cached input. Unknown means the log did not specify a model or effort.");
@@ -210,7 +211,7 @@ public partial class MainWindow
         }
     }
 
-    private static bool IsLocal(string path) => Path.IsPathFullyQualified(path) &&
+    internal static bool IsLocal(string path) => Path.IsPathFullyQualified(path) &&
         (!OperatingSystem.IsWindows() || (!new Uri(path).IsUnc &&
             new DriveInfo(Path.GetPathRoot(path)!).DriveType != DriveType.Network));
 
