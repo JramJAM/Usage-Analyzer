@@ -10,8 +10,10 @@ The app reads local session history without changing it. It works offline and ne
 
 1. Open **JAM Usage Analyzer**. The first scan can take a few seconds.
 2. Start with **Projects**. The app shows the last seven calendar days, including today. Choose **All time** to include older activity.
-3. Select a project row to see exact counts. Choose **Filter to project** to keep that project selected as you switch views.
+3. Select a project row to see its counts in the **Inspector** and its sessions below the report. Choose **Filter to project** to keep that project selected as you switch views.
 4. Press **F5** or select the refresh button to pick up new activity.
+
+On Windows the app follows your light or dark app setting, accent color and contrast theme. Change them in Windows **Settings → Personalization**. The app adjusts accent shades for readability.
 
 The examples below use fictional projects and sample counts.
 
@@ -19,17 +21,26 @@ The examples below use fictional projects and sample counts.
 
 ## How to Use
 
-### Find the projects using the most allowance
+### Read the workspace
+
+Select one of the five numbered tabs or use **Alt+1** for Projects, **Alt+2** for Models, **Alt+3** for Reasoning, **Alt+4** for Subagents and **Alt+5** for Sessions. The filters above the tabs stay in effect when you change views.
+
+- Select a row or use the **Up** and **Down** arrow keys in the report. The Inspector and the session list follow the selection. Press **Enter**, double-click a row or select its right arrow for full details.
+- Drag the divider beside the Inspector to resize it. You can also focus the divider and use **Left** or **Right**. Use the panel button at the right end of the tabs to hide or reopen it.
+- **Token activity** shows the filtered period. Each bar separates main tokens from delegated tokens. Scroll through longer periods to see earlier dates. In a large window, the seven-day summary views also show daily counts by row. Select a row in that grid to inspect it.
+- In **Sessions** or **Subagents**, select **Hide activity** to make more room for the report. Select **Show activity** to bring the lower panes back.
+
+### Compare estimated project shares
 
 **Est. share** compares each row’s new input plus output with the same total across your current selection. For example, if Field Notes accounts for 20,000 of 50,000 new input and output tokens, its estimated share is 40%.
 
 Each new input token and each output token gets equal weight. Cached input gets zero weight in this estimate. **A 40% share does not mean the project spent 40% of your account limit.** Model costs and caching can affect actual usage. Clear the project filter to compare projects against one another again.
 
-The three cards summarize the selection. **Total tokens** includes all input and output. **New input + output** excludes cached input. **Subagent share** measures the percentage of total tokens used by delegated sessions. Hover over a card’s number or a bar in the activity chart for exact counts.
+The three figures above the report summarize the selection. **Total tokens** includes all input and output. **New input + output** excludes cached input. **Subagent share** measures the percentage of total tokens used by delegated sessions. Hover over a summary number or a bar in the activity chart for the exact counts.
 
 ### Compare models and reasoning levels
 
-Select **Models** to see how usage divides between models. Open a model row and choose **Filter to model**, then select **Reasoning** to compare the effort levels used with that model. Choose **All models** to clear the filter. A session can contribute to several rows if its settings changed.
+Select **Models** to see how usage divides between models. Select a model row and choose **Filter to model**, then select **Reasoning** to compare the effort levels used with that model. Choose **All models** to clear the filter. A session can contribute to several rows if its settings changed.
 
 ![Models compared by estimated share, new input, output, reasoning and total tokens](docs/screenshots/models.png)
 
@@ -39,7 +50,7 @@ Select a column heading to sort by it. Select it again to reverse the order. Ope
 
 ### Check subagent overhead
 
-**Subagents** groups delegated work under its parent thread when the logs identify it. The table includes only threads with subagent activity. The cards and chart still cover all selected sessions.
+**Subagents** groups delegated work under its parent thread when the logs identify it. The table includes only threads with subagent activity. The summary and chart still cover all selected sessions.
 
 - **Main** and **Agents** show the two token counts.
 - **Agent share** divides subagent tokens by the thread total.
@@ -51,9 +62,13 @@ These figures show recorded work. They cannot tell how much work the main thread
 
 Choose **Sessions** to see main and delegated sessions separately. Open a row for the session ID, parent information when available, and the time of the first and last usage records in the selection. Dates and times use your computer’s time zone.
 
+The lower **Sessions** list shows the work that contributed to the selected row. Select one of those sessions to open its details. **Mixed** means the model or reasoning level changed during that session. If you select a model row, the session counts cover only the work recorded under that model.
+
+![Sessions with exact input, cached input, output and reasoning counts beside the Inspector](docs/screenshots/sessions.png)
+
 ### Check recorded account usage
 
-Open **Data source** to see the last recorded account reading for each available time window. Check the logged time and reset time before using a reading. These figures cover the account, remain unchanged by the filters, and can be out of date. The sidebar shows one recent reading when there is room.
+Open **Data source** to see the last recorded account reading for each available time window. Check the logged time and reset time before using a reading. These figures cover the account, remain unchanged by the filters, and can be out of date. The status bar shows one recent reading when there is room. Select it to see all available readings.
 
 ### Choose a different history folder
 
@@ -86,5 +101,5 @@ No installer or administrator access is required. The source repository has no p
 - **No usage in this selection** — Choose **All time**, **All projects** and **All models**. Some logs have no token records. Refresh after Codex finishes a turn.
 - **Missing or skipped data** — Check the scan counts under **Data source**. Unreadable files, linked folders, incomplete records and missing history can affect results. Refresh after a file finishes writing.
 - **Unknown, Unassigned or Projectless** — A model or effort label may be missing. A session without a working folder is unassigned. Temporary Codex work folders are grouped under Projectless. Open a row to distinguish projects that share a folder name.
-- **Chart or account card missing** — Make the window taller. The app leaves room for the table in short windows.
+- **Missing panels** — In a short window, select **Show activity**. In a narrow window the Inspector opens over the report. Press **Esc** to dismiss it. The **Data source** button still gives you account readings when the status bar has too little room.
 - **Totals differ from Codex** — The report covers local logs and the selected dates. Other computers, missing sessions and an older account reading can all affect the comparison.

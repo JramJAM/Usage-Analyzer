@@ -1,7 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 
 namespace UsageAnalyzer;
@@ -28,9 +28,9 @@ public partial class InfoWindow : Window
 
     internal StackPanel Card(string heading)
     {
-        var content = new StackPanel { Spacing = 7 };
+        var content = new StackPanel { Spacing = 6 };
         content.Children.Add(Label(heading, "h2"));
-        Body.Children.Add(new Border { Classes = { "card" }, Child = content });
+        Body.Children.Add(new Border { Classes = { "group" }, Child = content });
         return content;
     }
 
@@ -38,8 +38,7 @@ public partial class InfoWindow : Window
     {
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 12 };
         row.Children.Add(Label(label, "secondary"));
-        var number = Label(value);
-        number.FontWeight = FontWeight.SemiBold;
+        var number = Label(value, "value");
         Grid.SetColumn(number, 1);
         row.Children.Add(number);
         panel.Children.Add(row);
@@ -47,7 +46,7 @@ public partial class InfoWindow : Window
 
     internal Button AddAction(string caption)
     {
-        var button = new Button { Content = caption, Margin = new Thickness(0, 0, 8, 0),
+        var button = new Button { Classes = { "accent" }, Content = caption, Margin = new Thickness(0, 0, 8, 0),
             VerticalAlignment = VerticalAlignment.Center };
         Actions.Children.Insert(Actions.Children.Count - 1, button);
         return button;

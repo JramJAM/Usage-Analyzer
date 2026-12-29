@@ -77,8 +77,9 @@ public partial class MainWindow
     private async void HelpClick(object? sender, RoutedEventArgs e)
     {
         var dialog = new InfoWindow("How it works", "How it works",
-            "Use the filters together, select a column to sort, or open any row for exact counts.");
+            "Use Alt+1 through Alt+5 to switch views. Select a column to sort and use the arrow keys to inspect rows. Press Enter or double-click a row for full details.");
         void Explain(string title, string description) => dialog.Card(title).Children.Add(Label(description));
+        Explain("Inspector and activity", "Drag the inspector divider or focus it and use Left or Right. Select a linked session for details about its work in the current row. On large windows the seven-day grid compares daily totals across rows.");
         Explain("Estimated share", "Each row’s new input plus output is divided by the same total for your selection. Each token has equal weight. This helps compare projects, but actual allowance use can vary by model, caching and other factors.");
         Explain("Token counts", "Total tokens include all input and output. Cached input is part of input. Reasoning tokens are part of output. New input is what remains after subtracting cached input. Unknown means the log did not specify a model or effort.");
         Explain("Subagent overhead", "Subagent share is the portion of total tokens used by delegated sessions. Added compares their tokens to the main thread’s tokens. A dash means there were no main tokens in the selection. This comparison cannot tell how much work the main thread would have done alone.");
@@ -87,51 +88,121 @@ public partial class MainWindow
         await dialog.ShowDialog(this);
     }
 
-    private async void RowClick(object? sender, RoutedEventArgs e)
+    private void SelectRow(object? sender, SelectionChangedEventArgs e)
     {
-        if (sender is not Button { DataContext: DisplayRow display }) return;
-        var row = display.Source;
-        var v = row.Values;
+        if (!configuring) UpdateInspector();
+    }
+
+    private void UpdateInspector()
+    {
+        InspectorBody.Children.Clear();
+        ActivityCard.SelectRow(Selection);
+        if (Selection is not { } row) return;
+        InspectorTitle.Text = row.Name;
+        ToolTip.SetTip(InspectorTitle, row.Name);
+        InspectorIcon.Data = (Avalonia.Media.Geometry)Resources[section + "Icon"]!;
+        var first = row.Entries[0].At.LocalDateTime;
+        var last = row.Entries[^1].At.LocalDateTime;
+        InspectorTime.Text = first == last ? $"{first:MMM d, HH:mm}" : $"{first:MMM d, HH:mm} – {last:MMM d, HH:mm}";
+        ToolTip.SetTip(InspectorTime, $"{first:g} – {last:g}");
+        FilterCaption.Text = FilterTitle;
+        FilterButton.IsVisible = CanFilter(row, section);
+        PopulateDetails(row, section);
+        InspectorScroll.Offset = default;
+    }
+
+    private string FilterTitle => section == Section.Projects ? "Filter to project" : "Filter to model";
+    private ComboBox RowFilter => section == Section.Projects ? ProjectFilter : ModelFilter;
+
+    private bool CanFilter(Breakdown row, Section view) =>
+        view is Section.Projects or Section.Models && (RowFilter.SelectedItem as Choice)?.Value != row.Key;
+
+    private void FilterSelection(object? sender, RoutedEventArgs e)
+    {
+        if (Selection is { } row && CanFilter(row, section)) FilterTo(row);
+    }
+
+    private void FilterTo(Breakdown row) =>
+        RowFilter.SelectedItem = RowFilter.Items.OfType<Choice>().First(c => c.Value == row.Key);
+
+    private async void OpenRow(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: DisplayRow { Source: { } row } display })
+        {
+            Rows.SelectedItem = display;
+            await ShowDetails(row, section);
+        }
+    }
+
+    private async void OpenSelection(object? sender, RoutedEventArgs e)
+    {
+        if (Selection is { } row && (sender == DetailsButton || e.Source is Control { DataContext: DisplayRow }))
+            await ShowDetails(row, section);
+    }
+
+    private async Task ShowDetails(Breakdown row, Section view)
+    {
         var entries = row.Entries;
+        var v = row.Values;
         var dialog = new InfoWindow("Usage details", row.Name,
             $"{entries[0].At.LocalDateTime:g} – {entries[^1].At.LocalDateTime:g}   ·   {v.Sessions:N0} {(v.Sessions == 1 ? "session" : "sessions")}");
-        var usage = dialog.Card($"{v.Total:N0} total tokens");
-        Pair(usage, "New input", $"{v.Fresh:N0}");
-        Pair(usage, "Cached input", $"{v.Cached:N0}");
-        Pair(usage, "Output", $"{v.Output:N0}");
-        Pair(usage, "Reasoning within output", $"{v.Reasoning:N0}");
-        Pair(usage, "New input + output", $"{v.Weight:N0}");
-        Pair(usage, "Estimated share of selection", Percent(row.Share));
-        var agents = dialog.Card("Delegation");
-        Pair(agents, $"Main tokens  ·  {v.MainCount:N0} {(v.MainCount == 1 ? "session" : "sessions")}", $"{v.Main:N0}");
-        Pair(agents, $"Subagent tokens  ·  {v.AgentCount:N0} {(v.AgentCount == 1 ? "session" : "sessions")}", $"{v.AgentTokens:N0}");
-        Pair(agents, "Subagent share of total", Percent(v.AgentFraction));
-        Pair(agents, "Added relative to main", v.Main == 0 ? "—" : Percent(Stats.Ratio(v.AgentTokens, v.Main)));
+        PopulateDetails(row, view, dialog);
+        if (CanFilter(row, view))
+            dialog.AddAction(FilterTitle).Click += (_, _) => { FilterTo(row); dialog.Close(); };
+        await dialog.ShowDialog(this);
+    }
 
-        var models = dialog.Card("Tokens by model and effort");
-        foreach (var g in entries.GroupBy(item => (item.Model, item.Effort)).OrderByDescending(g => g.Sum(x => x.Total)))
-            Pair(models, $"{g.Key.Model}  ·  {g.Key.Effort}", $"{g.Sum(x => x.Total):N0}");
-        var projects = dialog.Card("Project folders");
-        foreach (var g in entries.GroupBy(item => item.Project).OrderByDescending(g => g.Sum(x => x.Total)))
-            Pair(projects, g.Key, $"{g.Sum(x => x.Total):N0}");
-        if (section is Section.Sessions or Section.Subagents)
+    private void PopulateDetails(Breakdown row, Section view, InfoWindow? dialog = null)
+    {
+        StackPanel Group(string title)
         {
-            var session = dialog.Card(section == Section.Sessions ? "Session ID" : "Parent thread ID");
+            if (dialog != null) return dialog.Card(title);
+            var panel = new StackPanel();
+            panel.Children.Add(Label(title, "heading"));
+            InspectorBody.Children.Add(new Border { Classes = { "group" }, Child = panel });
+            return panel;
+        }
+        void Detail(StackPanel panel, string name, string value)
+        {
+            if (dialog != null) { Pair(panel, name, value); return; }
+            var line = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 5, Classes = { "pair" } };
+            var caption = new TextBlock { Text = name, Classes = { "secondary" } };
+            ToolTip.SetTip(caption, name);
+            var number = new TextBlock { Text = value, Classes = { "count" } };
+            Grid.SetColumn(number, 1);
+            line.Children.Add(caption);
+            line.Children.Add(number);
+            panel.Children.Add(line);
+        }
+
+        var v = row.Values;
+        var entries = row.Entries;
+        var usage = Group($"Total tokens · {v.Total:N0}");
+        Detail(usage, "New input", $"{v.Fresh:N0}");
+        Detail(usage, "Cached input", $"{v.Cached:N0}");
+        Detail(usage, "Output", $"{v.Output:N0}");
+        Detail(usage, "Reasoning within output", $"{v.Reasoning:N0}");
+        Detail(usage, "New input + output", $"{v.Weight:N0}");
+        Detail(usage, "Estimated share", Percent(row.Share));
+        var agents = Group("Delegation");
+        Detail(agents, $"Main tokens  ·  {v.MainCount:N0} {(v.MainCount == 1 ? "session" : "sessions")}", $"{v.Main:N0}");
+        Detail(agents, $"Subagent tokens  ·  {v.AgentCount:N0} {(v.AgentCount == 1 ? "session" : "sessions")}", $"{v.AgentTokens:N0}");
+        Detail(agents, "Subagent share of total", Percent(v.AgentFraction));
+        Detail(agents, "Added relative to main", v.Main == 0 ? "—" : Percent(Stats.Ratio(v.AgentTokens, v.Main)));
+
+        var models = Group("Tokens by model and effort");
+        foreach (var g in entries.GroupBy(item => (item.Model, item.Effort)).OrderByDescending(g => g.Sum(x => x.Total)))
+            Detail(models, $"{g.Key.Model}  ·  {g.Key.Effort}", $"{g.Sum(x => x.Total):N0}");
+        var projects = Group("Project folders");
+        foreach (var g in entries.GroupBy(item => item.Project).OrderByDescending(g => g.Sum(x => x.Total)))
+            Detail(projects, g.Key, $"{g.Sum(x => x.Total):N0}");
+        if (view is Section.Sessions or Section.Subagents)
+        {
+            var session = Group(view == Section.Sessions ? "Session ID" : "Parent thread ID");
             session.Children.Add(Label(row.Key));
-            if (section == Section.Sessions && entries[0].Parent is { } parent)
+            if (view == Section.Sessions && entries[0].Parent is { } parent)
                 session.Children.Add(Label($"Parent thread   {parent}", "secondary"));
         }
-        if (section is Section.Projects or Section.Models)
-        {
-            var filter = section == Section.Projects ? ProjectFilter : ModelFilter;
-            if ((filter.SelectedItem as Choice)?.Value != row.Key)
-                dialog.AddAction(section == Section.Projects ? "Filter to project" : "Filter to model").Click += (_, _) =>
-                {
-                    filter.SelectedItem = filter.Items.OfType<Choice>().First(c => c.Value == row.Key);
-                    dialog.Close();
-                };
-        }
-        await dialog.ShowDialog(this);
     }
 
     private static bool IsLocal(string path) => Path.IsPathFullyQualified(path) &&

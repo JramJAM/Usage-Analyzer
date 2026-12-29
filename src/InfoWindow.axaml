@@ -1,17 +1,31 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="UsageAnalyzer.InfoWindow" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
-        Width="610" Height="625" MinWidth="420" MinHeight="330">
+        Width="496" Height="658" Background="{DynamicResource Surface}" MinWidth="420" MinHeight="330">
+  <Window.Styles>
+    <Style Selector="Border.group">
+      <Setter Property="Padding" Value="0,11" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="0,1,0,0" />
+    </Style>
+    <Style Selector="TextBlock.h2">
+      <Setter Property="Foreground" Value="{DynamicResource AccentInk}" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="TextBlock.value">
+      <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
+    </Style>
+  </Window.Styles>
   <Grid RowDefinitions="Auto,*,Auto">
-    <StackPanel Margin="24,20,24,15" Spacing="4">
-      <TextBlock x:Name="Headline" FontWeight="SemiBold" FontSize="23" MaxLines="2" TextWrapping="Wrap" />
+    <StackPanel Margin="18,12,18,10" Spacing="10">
+      <TextBlock x:Name="Headline" FontWeight="SemiBold" FontSize="17" MaxLines="2" TextWrapping="Wrap" />
       <TextBlock x:Name="Summary" Classes="secondary" TextWrapping="Wrap" />
     </StackPanel>
     <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-      <StackPanel x:Name="Body" Spacing="12" Margin="24,0,24,6" />
+      <StackPanel x:Name="Body" Spacing="0" Margin="18,0,18,4" />
     </ScrollViewer>
-    <Border Grid.Row="2" Padding="24,15" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}">
+    <Border Grid.Row="2" Padding="14,10" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}">
       <WrapPanel x:Name="Actions" Orientation="Horizontal" HorizontalAlignment="Right">
-        <Button Classes="accent" Click="CloseClick" IsCancel="True" MinWidth="85"
+        <Button Click="CloseClick" IsCancel="True" MinWidth="60"
                 HorizontalContentAlignment="Center" Content="Close" />
       </WrapPanel>
     </Border>

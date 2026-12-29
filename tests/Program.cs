@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Interactivity;
+using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Styling;
@@ -35,7 +36,11 @@ internal static class TestRunner
             var builder = native ? App.DesktopBuilder() : AppBuilder.Configure<App>().UseSkia()
                 .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
             builder.SetupWithoutStarting();
-            Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
+            if (!native)
+            {
+                ThemeTests.Run();
+                Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
+            }
             using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(2));
             var passed = false;
             Dispatcher.UIThread.Post(async () =>
@@ -52,12 +57,16 @@ internal static class TestRunner
                         if (native)
                         {
                             string? backend = window.PlatformImpl?.GetType().Assembly.GetName().Name;
-                            Console.WriteLine($"Window backend: {backend}");
+                            var colors = Application.Current!.PlatformSettings!.GetColorValues();
+                            Console.WriteLine($"Window backend: {backend}, mode: {window.ActualThemeVariant}, accent: {colors.AccentColor1}.");
+                            Check(Application.Current.RequestedThemeVariant == ThemeVariant.Default &&
+                                window.ActualThemeVariant == (colors.ThemeVariant == PlatformThemeVariant.Dark ? ThemeVariant.Dark : ThemeVariant.Light),
+                                "Follow the current system application appearance.");
                             if (OperatingSystem.IsLinux() && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DISPLAY")))
                                 Check(backend == "Avalonia.Wayland", "Expected a native Wayland window.");
                             window.LoadSnapshot(SampleUsage.Week(), SampleUsage.Today);
                             await Task.Delay(250);
-                            Check(window.IsVisible && window.Rows.Items.Count == 4 && window.Bars.Bounds.Width > 0,
+                            Check(window.IsVisible && window.Rows.Items.Count == 4 && window.ActivityCard.Bounds.Width > 0,
                                 "Native dashboard layout");
                             await LicenseTests.RunNative(window);
                         }
@@ -109,13 +118,14 @@ internal static class TestRunner
             view.UpdateLayout();
         }
 
-        async Task Capture(Window view, string name)
+        async Task Capture(Window view, string name, int scale = 1)
         {
             if (captures == null) return;
             Layout(view);
             await Task.Delay(250); // Let Fluent control transitions finish before rendering.
             Layout(view);
-            using var target = new RenderTargetBitmap(new PixelSize((int)view.Bounds.Width, (int)view.Bounds.Height));
+            using var target = new RenderTargetBitmap(new PixelSize((int)view.Bounds.Width * scale, (int)view.Bounds.Height * scale),
+                new Vector(96 * scale, 96 * scale));
             target.Render(view);
             using var output = new FileStream(Path.Combine(captures, name + ".png"), FileMode.CreateNew);
             target.Save(output, PngBitmapEncoderOptions.Default);
@@ -137,46 +147,98 @@ internal static class TestRunner
                 Layout(dialog);
                 Check(dialog.IsVisible && dialog.Bounds.Width > 0 && dialog.Bounds.Height > 0,
                     $"Expected a visible dialog for {button.Name}");
-                if (capture != null) await Capture(dialog, capture);
+                if (capture != null) await Capture(dialog, capture, 2);
             }
             finally { dialog.Close(); }
             Layout(window);
             Check(window.IsVisible && !window.OwnedWindows.Any(), "Closing a dialog returns to the dashboard.");
         }
 
-        Breakdown[] Rows() => window.Rows.Items.Cast<DisplayRow>().Select(r => r.Source).ToArray();
+        Breakdown[] Rows() => window.Rows.Items.Cast<DisplayRow>().Select(r => r.Source!).ToArray();
         void CheckBars()
         {
             Check(window.LimitBar.Bounds.Width < window.LimitBox.Bounds.Width,
                 $"Account bar overflows its card ({window.LimitBar.Bounds}, {window.LimitBox.Bounds})");
             var bar = window.Rows.GetVisualDescendants().OfType<ProgressBar>().First();
             var holder = (Grid)bar.Parent!;
-            Check(bar.Bounds.Left >= 0 && bar.Bounds.Right <= holder.Bounds.Width - 54 && bar.Bounds.Width > 0,
+            Check(bar.Bounds.Left >= 0 && bar.Bounds.Right <= holder.Bounds.Width - 46 && bar.Bounds.Width > 0,
                 $"Share bar overlaps another column ({bar.Bounds}, {holder.Bounds}, {bar.MinWidth}, {bar.Width})");
         }
         Layout(window);
         Check(window.Empty.IsVisible && !window.ExportButton.IsEnabled, "Empty reports cannot be exported.");
+        void KeyPress(Key key, KeyModifiers modifiers = KeyModifiers.None)
+        {
+            window.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key, KeyModifiers = modifiers });
+            Layout(window);
+        }
         var sample = SampleUsage.Week();
         window.LoadSnapshot(sample, SampleUsage.Today);
         Layout(window);
         Check(!window.Empty.IsVisible && window.ExportButton.IsEnabled && Rows().Length == 4 &&
             Rows().Sum(r => r.Values.Total) == sample.Events.Sum(e => e.Total), "Show the complete week by project.");
-        Check(window.ActivityCard.IsVisible && window.Bars.Children.Count == 7 &&
-            window.Dates.Children.Count == 7 && window.LimitBar.Value == 62, "Show daily activity and the weekly reading.");
+        Check(window.ActivityCard.IsVisible && window.ActivityCard.PeriodCount == 7 &&
+            window.ActivityCard.SessionRows.ItemCount == 10 && window.LimitBar.Value == 62, "Show daily activity and the weekly reading.");
         Check(window.ActualThemeVariant == ThemeVariant.Dark, "Expected dark mode.");
-        await Capture(window, "projects");
+        await Capture(window, "projects", 2);
+        await Capture(window, "default");
+        var app = (App)Application.Current!;
+        var usual = window.InspectorIcon.Foreground;
+        app.ApplyColors(new PlatformColorValues { AccentColor1 = Avalonia.Media.Colors.Orange });
+        Layout(window);
+        Check(!Equals(window.InspectorIcon.Foreground, usual), "Open windows must receive accent changes.");
+        await Capture(window, "accent");
+        app.ApplyColors(app.PlatformSettings!.GetColorValues());
+        Layout(window);
         CheckBars();
-        var first = window.Rows.GetVisualDescendants().OfType<Button>()
-            .First(b => b.DataContext is DisplayRow row && row.Source == Rows()[0]);
+        var first = window.DetailsButton;
         await Dialog(first, "details");
         Click(first);
         var details = window.OwnedWindows.OfType<InfoWindow>().Single();
         Click(details.Actions.Children.OfType<Button>().Single(b => Equals(b.Content, "Filter to project")));
         Check(Rows().Single().Share == 1 && window.ProjectFilter.SelectedIndex > 0, "Narrow the selection from row details.");
         window.ProjectFilter.SelectedIndex = 0;
+        Check(window.InspectorTitle.Text == "Field Notes" && window.Inspector.IsVisible &&
+            window.TotalNumber.Text == "3,099,570" && window.WeightNumber.Text == "1,000,284",
+            "Exact totals and the initial inspector must reflect the same sample.");
+        window.Rows.SelectedIndex = 1;
+        Layout(window);
+        Check(window.InspectorTitle.Text == "Harbor" && window.ActivityCard.SessionRows.ItemCount == 6,
+            "The inspector and linked sessions must update together.");
+        var linked = window.ActivityCard.SessionRows.Items.Cast<ActivitySession>().ToArray();
+        Check(linked.Sum(s => s.Source.Values.Total) == Rows()[1].Values.Total &&
+              Math.Abs(linked.Sum(s => s.Source.Share) - Rows()[1].Share) < 1e-9, "Session totals reconcile with the row.");
+        Click(window.FilterButton);
+        Check(Rows().Single().Name == "Harbor" && !window.FilterButton.IsVisible, "Filter from the inspector.");
+        window.ProjectFilter.SelectedIndex = 0;
+        Layout(window);
+        Click(window.CloseInspector);
+        Check(!window.Inspector.IsVisible && window.Rows.Bounds.Width > 1200, "Reclaim the inspector width.");
+        Click(window.InspectorToggle);
+        Check(window.Inspector.IsVisible, "Restore the inspector.");
+        KeyPress(Key.D2, KeyModifiers.Alt);
+        Check(Rows().All(r => r.Entries.All(e => e.Model == r.Key)), "Alt+2 opens Models.");
+        KeyPress(Key.D1, KeyModifiers.Alt);
+        KeyPress(Key.Down);
+        Check(window.InspectorTitle.Text == "Harbor", "Keyboard row selection updates the inspector.");
+        KeyPress(Key.Up);
+        KeyPress(Key.Enter);
+        window.OwnedWindows.OfType<InfoWindow>().Single().Close();
+        Layout(window);
         await Dialog(window.HelpButton);
         await Dialog(window.SourceButton);
+        var beforeResize = window.Inspector.Bounds.Width;
+        window.Divider.Focus();
+        window.Divider.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Left });
+        Layout(window);
+        Check(window.Inspector.Bounds.Width > beforeResize, "Keyboard splitter expands inspector.");
+        window.Divider.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Right });
+        Layout(window);
+        Check(window.Inspector.Bounds.Width == beforeResize, "Keyboard splitter shrinks inspector.");
+        window.Rows.Focus();
 
+        Click(window.Sort7);
+        Check(Rows().Select(r => r.Values.Cached).SequenceEqual(Rows().Select(r => r.Values.Cached).OrderDescending()),
+            "Sort by exact cached input.");
         Click(window.Sort5);
         var totals = Rows().Select(r => r.Values.Total).Order().ToArray();
         Check(Rows().Select(r => r.Values.Total).SequenceEqual(totals.Reverse()), "Sort totals from largest to smallest.");
@@ -184,19 +246,39 @@ internal static class TestRunner
         Check(Rows().Select(r => r.Values.Total).SequenceEqual(totals), "Reverse the sort.");
         Click(window.ModelsButton);
         Check(Rows().Length == 4 && Rows().All(r => r.Entries.All(e => e.Model == r.Key)), "Show usage by model.");
-        await Capture(window, "models");
+        await Capture(window, "models", 2);
         Click(window.ReasoningButton);
         Check(Rows().Length == 3 && Rows().All(r => r.Entries.All(e => e.Effort == r.Key)), "Show usage by effort.");
         Click(window.SubagentsButton);
         Check(Rows().Length == 7 && Rows().All(r => r.Values.AgentTokens > 0 && r.Values.Main > 0),
             "Show only parent threads with delegated work.");
-        await Capture(window, "subagents");
+        await Capture(window, "subagents", 2);
+        var list = window.ActivityCard.SessionRows;
+        list.SelectedIndex = 1;
+        var agent = (ActivitySession)list.SelectedItem!;
+        Check(agent.Source.Entries[0].Agent, "Select a linked agent.");
+        Layout(window);
+        var item = list.ContainerFromIndex(1)!;
+        item.Focus();
+        item.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
+        var sessionDialog = window.OwnedWindows.OfType<InfoWindow>().Single();
+        Layout(sessionDialog);
+        var labels = sessionDialog.Body.GetVisualDescendants().OfType<TextBlock>().Select(label => label.Text).ToArray();
+        Check(labels.Contains(agent.Source.Key) && labels.Contains("Parent thread   " + agent.Source.Entries[0].Parent),
+            "Linked agent shows its own session ID and the actual parent thread.");
+        sessionDialog.Close();
+        Layout(window);
         Click(window.SessionsButton);
         Check(Rows().Length == sample.Files && Rows().All(r => r.Values.Sessions == 1), "Show each session separately.");
+        await Capture(window, "sessions", 2);
+        Click(window.ActivityToggle);
+        Check(!window.ActivityCard.IsVisible, "Collapse activity for longer reports.");
+        Click(window.ActivityToggle);
+        Check(window.ActivityCard.IsVisible, "Restore activity.");
         foreach (int index in new[] { 2, 3, 4 })
         {
             window.RangeFilter.SelectedIndex = index;
-            Check(window.Bars.Children.Count is > 0 and <= 31 && Rows().Length == sample.Files, "Long-range chart buckets");
+            Check(window.ActivityCard.PeriodCount is > 0 and <= 31 && Rows().Length == sample.Files, "Long-range chart buckets");
         }
         window.RangeFilter.SelectedIndex = 1;
         Click(window.ProjectsButton);
@@ -209,7 +291,7 @@ internal static class TestRunner
         Layout(window);
         var entry = Rows().Single().Entries.Single();
         Check(entry.Model == "gpt-5.4" && entry.At.LocalDateTime.Date == SampleUsage.Today &&
-            window.Bars.Children.Count == 1 && window.LimitBar.Value == 62,
+            window.ActivityCard.PeriodCount == 1 && window.LimitBar.Value == 62,
             "Combine project, model and date filters without changing account readings.");
         window.ProjectFilter.SelectedIndex = 4;
         Check(window.Empty.IsVisible && Rows().Length == 0 && !window.ExportButton.IsEnabled, "Handle no matching usage.");
@@ -220,6 +302,17 @@ internal static class TestRunner
         Check(window.ActualThemeVariant == ThemeVariant.Light && Rows().Length == 4, "Switch theme and clear filters.");
         await Capture(window, "light");
         Application.Current.RequestedThemeVariant = ThemeVariant.Dark;
+        window.Width = 1920;
+        window.Height = 1080;
+        Layout(window);
+        Check(window.Daily.IsVisible && window.DayRows.Children.Count == 4, "Compare daily tokens on large screens.");
+        await Capture(window, "large");
+        window.Width = 1024;
+        window.Height = 700;
+        Layout(window);
+        Check(!window.Daily.IsVisible && window.Inspector.IsVisible && window.ActivityCard.IsVisible,
+            "Compact window keeps both panes.");
+        await Capture(window, "small");
         window.Width = window.MinWidth;
         window.Height = window.MinHeight;
         Layout(window);
@@ -227,6 +320,15 @@ internal static class TestRunner
             !window.ActivityCard.IsVisible && !window.LimitBox.IsVisible, "Keep the table usable at minimum size.");
         await Capture(window, "compact");
         CheckBars();
+        Click(window.InspectorToggle);
+        Check(window.Inspector.IsVisible, "Show the inspector at minimum width.");
+        Click(window.CloseInspector);
+        var example = sample.Events[0];
+        window.LoadSnapshot(new ScanResult([example, example with { At = example.At.AddMinutes(10), Model = "other", Effort = "low" }],
+            1, 0, 0), SampleUsage.Today);
+        var merged = window.ActivityCard.SessionRows.Items.Cast<ActivitySession>().Single();
+        Check(merged.Model == "Mixed" && merged.Effort == "Mixed" && merged.Source.Values.Total == 2 * example.Total &&
+            merged.Source.Share == 1, "Merge multiple records from one linked session.");
         var history = Directory.CreateDirectory(Path.Combine(Environment.GetEnvironmentVariable("CODEX_HOME")!, "sessions"));
         await File.WriteAllTextAsync(Path.Combine(history.FullName, "local.jsonl"),
             $$"""{"timestamp":"{{DateTimeOffset.Now:O}}","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":101,"output_tokens":42} } } }""");

@@ -1,0 +1,149 @@
+<UserControl x:Class="UsageAnalyzer.ActivityPanel" xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:UsageAnalyzer"
+    Background="{DynamicResource Workspace}">
+  <UserControl.Styles>
+    <Style Selector="Border.strip">
+      <Setter Property="Background" Value="{DynamicResource Rail}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="Padding" Value="8,0" />
+    </Style>
+    <Style Selector="Border.labels">
+      <Setter Property="Background" Value="{DynamicResource Surface}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="Border.labels TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+      <Setter Property="FontSize" Value="{DynamicResource ActivityLabelSize}" />
+    </Style>
+    <Style Selector="Grid.cells">
+      <Setter Property="Margin" Value="{DynamicResource ActivityInset}" />
+      <Setter Property="ColumnSpacing" Value="{DynamicResource ActivityGap}" />
+    </Style>
+    <Style Selector="ListBox">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    </Style>
+    <Style Selector="ListBoxItem">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <ContentPresenter Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Rule}"
+              BorderThickness="0,0,0,1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+              Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="ListBoxItem TextBlock">
+      <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
+      <Setter Property="FontSize" Value="{DynamicResource ActivitySize}" />
+    </Style>
+    <Style Selector="ListBox#PeriodRows ListBoxItem">
+      <Setter Property="Height" Value="{DynamicResource ActivityPeriodHeight}" />
+    </Style>
+    <Style Selector="ListBox#SessionRows ListBoxItem">
+      <Setter Property="Height" Value="{DynamicResource ActivitySessionHeight}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="ListBox#SessionRows ListBoxItem:nth-child(even)">
+      <Setter Property="Background" Value="{DynamicResource Surface}" />
+    </Style>
+    <Style Selector="ListBoxItem:pointerover, ListBoxItem:selected, ListBoxItem:focus-visible">
+      <Setter Property="Background" Value="{DynamicResource Selected}" />
+    </Style>
+    <Style Selector="TextBlock.number">
+      <Setter Property="TextAlignment" Value="Right" />
+      <Setter Property="Width" Value="{DynamicResource ActivityNumberWidth}" />
+    </Style>
+  </UserControl.Styles>
+  <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
+    <Grid ColumnDefinitions="*,1.04*">
+      <Grid x:Name="ChartPane" RowDefinitions="36,Auto,*">
+        <Border Classes="strip">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource ActivityGap}">
+            <TextBlock Classes="h2" Text="Token activity" />
+            <TextBlock Grid.Column="1" Classes="secondary" x:Name="RangeCaption" FontSize="{DynamicResource ActivityLabelSize}" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource ActivityGap}">
+              <Border Width="8" Height="8" Background="{DynamicResource Chart}" CornerRadius="2" />
+              <TextBlock Classes="secondary" Text="Main" FontSize="{DynamicResource ActivityLabelSize}" />
+              <Border Width="8" Height="8" Margin="3,0,0,0" Background="{DynamicResource Agent}" CornerRadius="2" />
+              <TextBlock Classes="secondary" Text="Subagents" FontSize="{DynamicResource ActivityLabelSize}" />
+            </StackPanel>
+          </Grid>
+        </Border>
+        <Border x:Name="PeriodLabels" Grid.Row="1" Classes="labels" Height="27">
+          <Grid Classes="cells" ColumnDefinitions="*,Auto,Auto,Auto">
+            <TextBlock Text="Period" />
+            <TextBlock Grid.Column="1" Text="Main" Classes="number" />
+            <TextBlock Grid.Column="2" Text="Agents" Classes="number" />
+            <TextBlock Grid.Column="3" Text="Total" Classes="number" />
+          </Grid>
+        </Border>
+        <TextBlock Grid.Row="2" x:Name="EmptyChart" Classes="secondary" HorizontalAlignment="Center"
+                   Text="No token activity for these filters" />
+        <ListBox Grid.Row="2" x:Name="PeriodRows" AutomationProperties.Name="Token activity by period">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="local:ActivityPeriod">
+              <Grid Classes="cells" ColumnDefinitions="Auto,*,Auto,Auto,Auto" Background="Transparent"
+                    ToolTip.Tip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}">
+                <TextBlock Text="{Binding Label}" Width="{DynamicResource ActivityDateWidth}" />
+                <Grid Grid.Column="1" Height="11" VerticalAlignment="Center" DataContextChanged="SetBarWidths">
+                  <Border Background="{DynamicResource Chart}" />
+                  <Border Grid.Column="1" Background="{DynamicResource Agent}" />
+                </Grid>
+                <TextBlock Grid.Column="2" Classes="number" Text="{Binding Main}" />
+                <TextBlock Grid.Column="3" Classes="number" Text="{Binding Agents}" />
+                <TextBlock Grid.Column="4" Classes="number" Text="{Binding Total}" FontWeight="Bold" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Grid>
+      <Border x:Name="LinkedPane" Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0">
+        <Grid RowDefinitions="36,27,*">
+          <Border Classes="strip">
+            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="7">
+              <PathIcon Data="{DynamicResource SessionsIcon}" Foreground="{DynamicResource AccentInk}" Width="14" Height="14" />
+              <TextBlock Grid.Column="1" Classes="h2" Text="Sessions" />
+              <DockPanel Grid.Column="2" HorizontalAlignment="Left">
+                <TextBlock DockPanel.Dock="Right" Margin="4,0,0,0" x:Name="SessionCount" Classes="secondary" />
+                <TextBlock x:Name="SessionCaption" Classes="secondary" />
+              </DockPanel>
+            </Grid>
+          </Border>
+          <Border Grid.Row="1" Classes="labels">
+            <Grid Classes="cells" ColumnDefinitions="1.32*,0.59*,1.23*,0.72*,Auto">
+              <TextBlock Text="Local time" ToolTip.Tip="First usage in this selection, in local time" />
+              <TextBlock Grid.Column="1" Text="Role" />
+              <TextBlock Grid.Column="2" Text="Model" />
+              <TextBlock Grid.Column="3" Text="Effort" />
+              <TextBlock Grid.Column="4" Text="Tokens" TextAlignment="Right" Width="{DynamicResource ActivityTokenWidth}" />
+            </Grid>
+          </Border>
+          <ListBox Grid.Row="2" x:Name="SessionRows" AutomationProperties.Name="Sessions in the selected row"
+                   AutomationProperties.HelpText="Press Enter to open session details." Tapped="SessionTapped">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="local:ActivitySession">
+                <Grid Classes="cells" ColumnDefinitions="1.32*,0.59*,1.23*,0.72*,Auto" Background="Transparent"
+                      ToolTip.Tip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}">
+                  <TextBlock Text="{Binding Time}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Role}" Foreground="{DynamicResource Muted}" />
+                  <TextBlock Grid.Column="2" Text="{Binding Model}" />
+                  <TextBlock Grid.Column="3" Text="{Binding Effort}" />
+                  <TextBlock Grid.Column="4" Text="{Binding Tokens}" TextAlignment="Right" Width="{DynamicResource ActivityTokenWidth}" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Grid>
+      </Border>
+    </Grid>
+  </Border>
+</UserControl>

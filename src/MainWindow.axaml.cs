@@ -1,17 +1,11 @@
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Styling;
 
 namespace UsageAnalyzer;
-
-internal sealed record DisplayRow(Breakdown Source, double Bar, string Share,
-    string Cell2, string Cell3, string Cell4, string Cell5);
 
 public partial class MainWindow : Window
 {
@@ -44,7 +38,7 @@ public partial class MainWindow : Window
         InstallLicenseCorner();
         folder = defaultHome;
         navigation = [ProjectsButton, ModelsButton, ReasoningButton, SubagentsButton, SessionsButton];
-        sorts = [Sort0, Sort1, Sort2, Sort3, Sort4, Sort5];
+        sorts = [Sort0, Sort1, Sort2, Sort3, Sort4, Sort5, Sort6, Sort7];
         RangeFilter.ItemsSource = new[] { "Today", "Last 7 days", "Last 30 days", "Last 90 days", "All time" };
         RangeFilter.SelectedIndex = 1;
         foreach (var filter in new[] { RangeFilter, ProjectFilter, ModelFilter })
@@ -69,39 +63,127 @@ public partial class MainWindow : Window
         LoadSnapshot(scan, today);
         if (scanOnOpen) Opened += async (_, _) => await Refresh();
         Closed += (_, _) => lifetime.Cancel();
-        AddHandler(KeyDownEvent, async (_, e) =>
+        AddHandler(KeyDownEvent, HandleKeys, RoutingStrategies.Tunnel);
+        ActivityCard.SessionOpened += async row => await ShowDetails(row, Section.Sessions);
+        ReportArea.SizeChanged += (_, _) => FitReport();
+        Divider.DragCompleted += (_, _) => inspectorWidth = Workspace.ColumnDefinitions[2].Width.Value;
+        Divider.AddHandler(KeyDownEvent, (_, e) =>
         {
-            if (e.Key == Key.F5) { e.Handled = true; await Refresh(); }
-        }, RoutingStrategies.Tunnel);
+            if (e.Key is Key.Left or Key.Right) inspectorWidth = Workspace.ColumnDefinitions[2].Width.Value;
+        }, RoutingStrategies.Bubble, handledEventsToo: true);
+    }
+
+    private Breakdown? Selection => (Rows.SelectedItem as DisplayRow)?.Source;
+    private bool collapseInspector, overlayInspector;
+    private bool? showActivity;
+    private double? inspectorWidth;
+    private bool fitting;
+
+    private async void HandleKeys(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.F5)
+        {
+            e.Handled = true;
+            await Refresh();
+        }
+        else if (e.KeyModifiers == KeyModifiers.Alt && e.Key is >= Key.D1 and <= Key.D5)
+        {
+            e.Handled = true;
+            ChangeView((Section)(e.Key - Key.D1));
+            Rows.Focus();
+        }
+        else if (e.Key == Key.Escape && overlayInspector)
+        {
+            e.Handled = true;
+            ToggleInspector(this, e);
+        }
+        else if (e.Key == Key.Enter && Rows.IsKeyboardFocusWithin && Selection is { } row)
+        {
+            e.Handled = true;
+            await ShowDetails(row, section);
+        }
+        else if (e.Key is Key.Up or Key.Down && e.KeyModifiers == KeyModifiers.None &&
+                 (Rows.IsKeyboardFocusWithin || navigation.Any(b => b.IsFocused)) && displayed.Count > 0)
+        {
+            e.Handled = true;
+            Rows.SelectedIndex = Math.Clamp(Rows.SelectedIndex + (e.Key == Key.Up ? -1 : 1), 0, displayed.Count - 1);
+            Rows.ScrollIntoView(Rows.SelectedIndex);
+            Rows.Focus();
+        }
+    }
+
+    private void ToggleInspector(object? sender, RoutedEventArgs e)
+    {
+        if (Bounds.Width < 1010) overlayInspector = !overlayInspector;
+        else collapseInspector = !collapseInspector;
+        Fit();
+        if (!Inspector.IsVisible) InspectorToggle.Focus();
+    }
+
+    private void ToggleActivity(object? sender, RoutedEventArgs e)
+    {
+        showActivity = !ActivityCard.IsVisible;
+        Fit();
     }
 
     private void Fit()
     {
-        double w = Bounds.Width > 0 ? Bounds.Width : Width;
-        double h = Bounds.Height > 0 ? Bounds.Height : Height;
-        bool small = w < 960;
-        bool compact = w < 880;
+        if (fitting) return;
+        fitting = true;
+        try
+        {
+            double w = Bounds.Width > 0 ? Bounds.Width : Width;
+            double h = Bounds.Height > 0 ? Bounds.Height : Height;
+            bool narrow = w < 1010;
+            Layout.Classes.Set("short", h <= 750);
+            Layout.Classes.Set("small", w < 900);
+            if (report != null) UpdateSummary(report.All, w);
+            Layout.Classes.Set("wide", w >= 1500);
+            Summary.MinHeight = h <= 750 ? 59 : 69;
+            AppName.IsVisible = !narrow;
+            AppName.FontSize = w < 1100 ? 13 : 15;
+            SourceCaption.IsVisible = ExportCaption.IsVisible = w >= 875;
+            ProjectFilter.Width = w < 1100 ? 138 : 152;
+            ModelFilter.Width = w < 1100 ? 154 : 157;
+            RangeFilter.Width = OperatingSystem.IsWindows() ? 148 : 162;
+            KeysHint.IsVisible = w >= 1030;
+            LimitBox.IsVisible = w >= 825;
+            if (!narrow || Selection == null) overlayInspector = false;
+            bool dock = !narrow && !collapseInspector && Selection != null;
+            InspectorToggle.IsEnabled = Selection != null;
+            Inspector.IsVisible = dock || overlayInspector;
+            ToolTip.SetTip(InspectorToggle, Inspector.IsVisible ? "Hide inspector" : "Show inspector");
+            Divider.IsVisible = dock;
+            Grid.SetColumn(Inspector, overlayInspector ? 0 : 2);
+            Inspector.HorizontalAlignment = overlayInspector ? HorizontalAlignment.Right : HorizontalAlignment.Stretch;
+            Inspector.Width = overlayInspector ? 310 : double.NaN;
+            var col = Workspace.ColumnDefinitions[2];
+            Workspace.ColumnDefinitions[1].Width = new GridLength(dock ? 5 : 0);
+            col.MinWidth = dock ? 284 : 0;
+            col.MaxWidth = dock ? w - 725 : double.PositiveInfinity;
+            col.Width = new GridLength(dock ? Math.Min(w - 725, inspectorWidth ?? Math.Clamp(w / 4, 294, 380)) : 0);
+            ActivityToggle.IsVisible = h < 650 || section is Section.Sessions or Section.Subagents || showActivity == false;
+            ActivityCard.IsVisible = showActivity ?? h >= 650;
+            ActivityCard.Height = Math.Min(h - 312, h <= 750 ? 321 : Math.Min(405, Math.Round(h * .43)));
+            ActivityCaption.Text = ActivityCard.IsVisible ? "Hide activity" : "Show activity";
+            FitReport();
+        }
+        finally { fitting = false; }
+    }
+
+    private void FitReport()
+    {
+        bool compact = ReportArea.Bounds.Width < 890;
         Layout.Classes.Set("compact", compact);
-        Layout.ColumnDefinitions[0].Width = new GridLength(small ? 170 : 195);
-        AppName.FontSize = small ? 12 : 14;
-        Main.Margin = small ? new Thickness(12) : new Thickness(24, 20, 24, 14);
-        bool narrow = w < 810;
-        Heading.IsVisible = !narrow;
-        ProjectFilter.Width = narrow ? Math.Max(120, w - 550) : small ? 136 : 170;
-        ModelFilter.Width = small ? 139 : 155;
-        RangeFilter.Width = small ? 143 : 146;
-        Heading.FontSize = small ? 19 : 27;
-        ActivityCard.IsVisible = h >= 640;
-        ActivityCard.Height = Math.Clamp(h * .26, 158, 225);
-        LimitBox.IsVisible = h >= 620;
         UpdateTitles();
+        FitDaily();
     }
 
     private async Task Refresh()
     {
         if (busy) return;
         busy = true;
-        RefreshButton.IsEnabled = SourceButton.IsEnabled = ExportButton.IsEnabled = false;
+        RefreshButton.IsEnabled = LimitBox.IsEnabled = SourceButton.IsEnabled = ExportButton.IsEnabled = false;
         Loading.IsVisible = true;
         Status.Text = "Reading local sessions…";
         if (scan.Files == 0) EmptyTitle.Text = "Reading local sessions…";
@@ -119,7 +201,7 @@ public partial class MainWindow : Window
         finally
         {
             busy = false;
-            RefreshButton.IsEnabled = SourceButton.IsEnabled = true;
+            RefreshButton.IsEnabled = LimitBox.IsEnabled = SourceButton.IsEnabled = true;
             Loading.IsVisible = false;
             ExportButton.IsEnabled = displayed.Count > 0;
         }
@@ -134,7 +216,8 @@ public partial class MainWindow : Window
         SetChoices(ProjectFilter, "All projects", names.OrderBy(kv => kv.Value).Select(kv => new Choice(kv.Key, kv.Value)));
         SetChoices(ModelFilter, "All models", scan.Events.Select(e => e.Model).Distinct().Order().Select(m => new Choice(m, m)));
         configuring = false;
-        Status.Text = $"{scan.Files:N0} files  ·  {scan.Skipped + scan.Malformed:N0} skipped";
+        int skipped = scan.Skipped + scan.Malformed;
+        Status.Text = $"{(skipped > 0 ? "!" : "✓")}  {scan.Files:N0} files  ·  {skipped:N0} skipped";
         ToolTip.SetTip(Status, $"{scan.Skipped:N0} inaccessible items and {scan.Malformed:N0} unreadable records");
         UpdateLimit();
         Update();
@@ -154,17 +237,16 @@ public partial class MainWindow : Window
         LimitUsed.IsVisible = LimitBar.IsVisible = LimitAt.IsVisible = limit != null;
         if (limit == null)
         {
-            LimitTitle.Text = "Account limit";
-            LimitReset.Text = "No reading in these logs";
+            LimitTitle.Text = "No account reading";
             ToolTip.SetTip(LimitBox, null);
             return;
         }
-        LimitTitle.Text = LimitName(limit.Minutes);
-        LimitUsed.Text = $"{limit.Used:0.#}% used";
+        LimitTitle.Text = "Recorded " + LimitName(limit.Minutes).Replace(" limit", "").ToLowerInvariant();
+        LimitUsed.Text = $"{limit.Used:0.#}%";
         LimitBar.Value = limit.Used;
-        LimitAt.Text = $"Logged {limit.At.LocalDateTime:MMM d, HH:mm}";
-        LimitReset.Text = $"Reset {limit.Reset.LocalDateTime:MMM d, HH:mm}";
-        ToolTip.SetTip(LimitBox, "Latest recorded account usage across all projects. Open Data source for all limits.");
+        LimitAt.Text = $"·  {limit.At.LocalDateTime:MMM d, HH:mm}";
+        ToolTip.SetTip(LimitBox, $"{LimitName(limit.Minutes)} across all projects · {limit.Used:0.##}% used\n" +
+            $"Logged {limit.At.LocalDateTime:g} · Reset {limit.Reset.LocalDateTime:g}\nOpen Data source for all limits.");
     }
 
     private static string LimitName(int minutes) => minutes switch
@@ -183,93 +265,42 @@ public partial class MainWindow : Window
 
     private void Update()
     {
-        Heading.Text = section.ToString();
+        Layout.Classes.Set("sessions", section == Section.Sessions);
+        Layout.Classes.Set("threads", section == Section.Subagents);
         for (int i = 0; i < navigation.Length; i++) navigation[i].Classes.Set("chosen", i == (int)section);
         report = Report.Build(scan.Events, section, today, DayCounts[Math.Max(0, RangeFilter.SelectedIndex)],
             (ProjectFilter.SelectedItem as Choice)?.Value, (ModelFilter.SelectedItem as Choice)?.Value);
         ToolTip.SetTip(ProjectFilter, (ProjectFilter.SelectedItem as Choice)?.Value ?? "All projects");
         ToolTip.SetTip(ModelFilter, ModelFilter.SelectedItem?.ToString());
+        ToolTip.SetTip(RangeFilter, RangeFilter.SelectedItem);
         var all = report.All;
-        TotalNumber.Text = Short(all.Total);
-        TotalNote.Text = $"{all.Sessions:N0} {(all.Sessions == 1 ? "session" : "sessions")}  ·  {Short(all.Cached)} cached";
-        WeightNumber.Text = Short(all.Weight);
-        WeightNote.Text = $"{Short(all.Fresh)} in  ·  {Short(all.Output)} out";
-        AgentNumber.Text = Percent(all.AgentFraction);
-        AgentNote.Text = $"{all.AgentCount:N0} {(all.AgentCount == 1 ? "agent" : "agents")}  ·  {Short(all.AgentTokens)} tokens";
-        ToolTip.SetTip(TotalNumber, $"{all.Total:N0} tokens, including {all.Cached:N0} cached input");
+        ToolTip.SetTip(TotalNumber, $"{all.Total:N0} tokens in {all.Sessions:N0} sessions, including {all.Cached:N0} cached input");
         ToolTip.SetTip(WeightNumber, $"{all.Fresh:N0} new input + {all.Output:N0} output, including {all.Reasoning:N0} reasoning");
         ToolTip.SetTip(AgentNumber, $"{all.AgentTokens:N0} subagent tokens / {all.Total:N0} total");
-        TableTitle.Text = section switch
-        {
-            Section.Projects => "Usage by project", Section.Models => "Usage by model",
-            Section.Reasoning => "Usage by reasoning level", Section.Subagents => "Threads with subagents",
-            _ => "Individual sessions"
-        };
         Method.Text = section == Section.Subagents
-            ? "Added = subagent tokens ÷ main tokens. Totals above include all filtered sessions."
-            : "Estimated share uses new input + output. Actual allowance use may differ.";
+            ? "Added = subagent tokens ÷ main tokens. Summary includes all filtered sessions."
+            : "Est. share = row (new input + output) ÷ selection (new input + output). Actual allowance use may differ.";
         ToolTip.SetTip(Method, Method.Text);
         Empty.IsVisible = report.Rows.Count == 0;
         EmptyTitle.Text = scan.Files == 0 ? "No session logs found" :
             section == Section.Subagents ? "No subagents in this selection" : "No usage in this selection";
         EmptyNote.Text = scan.Files == 0 ? "Open Data source and choose your Codex folder." :
             "Try All time or clear the project and model filters.";
-        DrawChart(report);
+        ActivityCard.SetReport(report);
         ShowRows();
     }
 
-    private void DrawChart(Report data)
+    private void UpdateSummary(Stats all, double width)
     {
-        ChartDates.Text = data.Start == data.End ? data.End.ToString("MMM d, yyyy") :
-            $"{data.Start:MMM d, yyyy} – {data.End:MMM d, yyyy}";
-        long peak = data.Periods.Max(p => p.Total);
-        double unit = Math.Pow(10, Math.Floor(Math.Log10(Math.Max(1, peak))) - 1);
-        double rounded = Math.Ceiling(peak / (2 * unit)) * 2 * unit;
-        long scale = rounded >= long.MaxValue ? long.MaxValue : Math.Max(peak, Math.Max(2, (long)rounded));
-        AxisMax.Text = Short(scale);
-        AxisHalf.Text = Short(scale / 2);
-        var count = data.Periods.Count;
-        foreach (var grid in new[] { Bars, Dates })
-        {
-            grid.Children.Clear();
-            grid.ColumnDefinitions.Clear();
-            for (int i = 0; i < count; i++) grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-        }
-        int step = (int)Math.Ceiling(count / 7d);
-        for (int i = 0; i < count; i++)
-        {
-            var period = data.Periods[i];
-            var pane = new Grid
-            {
-                Background = Brushes.Transparent,
-                RowDefinitions = {
-                    new RowDefinition(new GridLength(scale - period.Total, GridUnitType.Star)),
-                    new RowDefinition(new GridLength(period.Agents, GridUnitType.Star)),
-                    new RowDefinition(new GridLength(period.Main, GridUnitType.Star))
-                }
-            };
-            for (int part = 1; part <= 2; part++)
-            {
-                var bar = new Border { MaxWidth = 48, Margin = new Thickness(count > 18 ? 2 : 5, 0),
-                    CornerRadius = part == 1 || period.Agents == 0 ? new CornerRadius(4, 4, 0, 0) : new CornerRadius(0) };
-                bar.Classes.Add(part == 2 ? "mainBar" : "agentBar");
-                Grid.SetRow(bar, part);
-                pane.Children.Add(bar);
-            }
-            string tip = $"{period.Label}   ·   {period.Total:N0} tokens\nMain   {period.Main:N0}\nSubagents   {period.Agents:N0}";
-            AutomationProperties.SetName(pane, tip);
-            ToolTip.SetTip(pane, tip);
-            Grid.SetColumn(pane, i);
-            Bars.Children.Add(pane);
-            if (i % step != 0 || count - i < step / 2d) continue;
-            var label = new TextBlock { Text = period.Start.ToString("MMM d"), FontSize = 12,
-                HorizontalAlignment = HorizontalAlignment.Center };
-            label.Classes.Add("secondary");
-            Grid.SetColumn(label, i);
-            Grid.SetColumnSpan(label, Math.Min(step, count - i));
-            if (step > 1) label.HorizontalAlignment = HorizontalAlignment.Left;
-            Dates.Children.Add(label);
-        }
+        bool small = width < 900;
+        TotalNumber.Text = all.Total.ToString("N0");
+        TotalNote.Text = $"{all.Sessions:N0} {(all.Sessions == 1 ? "session" : "sessions")}" +
+            (small ? "" : $"  ·  {Short(all.Cached)} cached");
+        WeightNumber.Text = all.Weight.ToString("N0");
+        WeightNote.Text = small ? $"{Short(all.Fresh)} in" : $"{Short(all.Fresh)} in  ·  {Short(all.Output)} out";
+        AgentNumber.Text = Percent(all.AgentFraction);
+        AgentNote.Text = $"{all.AgentCount:N0} {(all.AgentCount == 1 ? "agent" : "agents")}" +
+            (small ? "" : $"  ·  {Short(all.AgentTokens)} tokens");
     }
 
     private void UpdateTitles()
@@ -278,46 +309,73 @@ public partial class MainWindow : Window
         bool compact = Layout.Classes.Contains("compact");
         var name = section switch { Section.Projects => "Project", Section.Models => "Model", Section.Reasoning => "Effort",
             Section.Sessions => "Session", _ => compact ? "Thread" : "Parent thread" };
-        var titles = agents ? new[] { name, compact ? "Agents %" : "Agent share", "Main", "Agents", "Added", "Total" } :
-            [name, compact ? "Est. %" : "Est. share", compact ? "New in" : "New input", "Output",
-                compact ? "Reason." : "Reasoning", "Total"];
+        string[] titles = agents
+            ? [name, compact ? "Agents %" : "Agent share", "Main", "Agents", "Added", "Total", "Agents / time", ""]
+            : [name, compact ? "Est. %" : "Est. share", compact ? "New in" : "New input", "Output",
+               compact ? "Reason." : "Reasoning", "Total", section == Section.Sessions ? "Role / time" : "Sessions", "Cached"];
+        Sort7.IsVisible = !agents;
         for (int i = 0; i < sorts.Length; i++)
+        {
             sorts[i].Content = titles[i] + (i == order ? descending ? " ↓" : " ↑" : "");
+            sorts[i].Classes.Set("active", i == order);
+        }
         ToolTip.SetTip(Sort1, agents ? "Subagent tokens as a share of this thread's total" : "Share of all new input + output in this selection");
         ToolTip.SetTip(Sort4, agents ? "Subagent tokens divided by main tokens" : "Reasoning is already included in output");
+        ToolTip.SetTip(Sort6, section == Section.Sessions ? "Sort by first usage time" :
+            agents ? "Sort by number of subagents" : "Sort by session count");
     }
 
-    private void ShowRows()
+    private DisplayRow FormatRow(Breakdown? row)
+    {
+        var v = row?.Values ?? report!.All;
+        bool agents = section == Section.Subagents;
+        double share = agents ? v.AgentFraction : row?.Share ?? Stats.Ratio(v.Weight, v.Weight);
+        var note = section is Section.Subagents or Section.Sessions ? row?.Note : null;
+        return new(row, row?.Name ?? "Selection", note ?? v.Sessions.ToString("N0"), 100 * share,
+            Percent(share), (agents ? v.Main : v.Fresh).ToString("N0"), agents ? "" : v.Cached.ToString("N0"),
+            (agents ? v.AgentTokens : v.Output).ToString("N0"),
+            agents ? v.Main == 0 ? "—" : Percent(Stats.Ratio(v.AgentTokens, v.Main)) : v.Reasoning.ToString("N0"),
+            v.Total.ToString("N0"));
+    }
+
+    private void ShowRows(string? keep = null)
     {
         if (report == null) return;
         bool agents = section == Section.Subagents;
-        UpdateTitles();
         double Metric(Breakdown r) => order switch
         {
             1 => agents ? r.Values.AgentFraction : r.Share,
             2 => agents ? r.Values.Main : r.Values.Fresh,
             3 => agents ? r.Values.AgentTokens : r.Values.Output,
             4 => agents ? Stats.Ratio(r.Values.AgentTokens, r.Values.Main) : r.Values.Reasoning,
+            6 => section == Section.Sessions ? r.Entries[0].At.UtcTicks : agents ? r.Values.AgentCount : r.Values.Sessions,
+            7 => r.Values.Cached,
             _ => r.Values.Total
         };
         var sorted = order == 0 ? (descending ? report.Rows.OrderByDescending(r => r.Name) : report.Rows.OrderBy(r => r.Name))
             : (descending ? report.Rows.OrderByDescending(Metric) : report.Rows.OrderBy(Metric));
         displayed = sorted.ThenByDescending(r => r.Values.Total).ThenBy(r => r.Name).ToList();
-        Rows.ItemsSource = displayed.Select(r =>
-        {
-            var v = r.Values;
-            var share = agents ? v.AgentFraction : r.Share;
-            return new DisplayRow(r, 100 * share, Percent(share), Short(agents ? v.Main : v.Fresh),
-                Short(agents ? v.AgentTokens : v.Output), agents ? v.Main == 0 ? "—" : Percent(Stats.Ratio(v.AgentTokens, v.Main))
-                : Short(v.Reasoning), Short(v.Total));
-        }).ToArray();
+        configuring = true;
+        Rows.ItemsSource = displayed.Select(FormatRow).ToArray();
+        Rows.SelectedIndex = displayed.Count == 0 ? -1 : Math.Max(0, displayed.FindIndex(r => r.Key == keep));
+        configuring = false;
+        if (Rows.SelectedIndex >= 0) Rows.ScrollIntoView(Rows.SelectedIndex);
+        TotalRow.IsVisible = displayed.Count > 0 && section is Section.Projects or Section.Models or Section.Reasoning;
+        SelectionTotal.Content = TotalRow.IsVisible ? FormatRow(null) : null;
         ExportButton.IsEnabled = displayed.Count > 0 && !busy;
-        if (displayed.Count > 0) Rows.ScrollIntoView(0);
+        UpdateInspector();
+        DayRows.Children.Clear();
+        dailyDirty = true;
+        Fit();
     }
 
-    private void Navigate(object? sender, RoutedEventArgs e)
+    private void Navigate(object? sender, RoutedEventArgs e) =>
+        ChangeView((Section)Array.IndexOf(navigation, sender as Button));
+
+    private void ChangeView(Section next)
     {
-        section = (Section)Array.IndexOf(navigation, sender as Button);
+        section = next;
+        showActivity = null;
         order = section == Section.Subagents ? 3 : 1;
         descending = true;
         Update();
@@ -328,7 +386,7 @@ public partial class MainWindow : Window
         int next = Array.IndexOf(sorts, sender as Button);
         descending = next == order ? !descending : next != 0;
         order = next;
-        ShowRows();
+        ShowRows(Selection?.Key);
     }
 
     private async void RefreshClick(object? sender, RoutedEventArgs e) => await Refresh();
