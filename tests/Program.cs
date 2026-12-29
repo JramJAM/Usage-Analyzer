@@ -128,6 +128,11 @@ internal static class TestRunner
     private static async Task CheckActivityScroll(string home)
     {
         var history = Directory.CreateDirectory(Path.Combine(home, "sessions"));
+        void AddProject(string folder, int tokens) =>
+            File.WriteAllText(Path.Combine(history.FullName, $"{folder}.jsonl"),
+                $$"""{"type":"session_meta","payload":{"cwd":"/examples/{{folder}}/Notes"} }""" + "\n" +
+                $$"""{"timestamp":"{{DateTimeOffset.Now:O}}","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":{{tokens}},"output_tokens":5} } } }""");
+        AddProject("west", 500);
         for (int i = 0; i < 30; i++)
         {
             var at = DateTimeOffset.Now.AddHours(-i);
@@ -171,6 +176,21 @@ internal static class TestRunner
             Check(!window.Loading.IsVisible, "Finish the refresh while Power View is hidden.");
             window.PowerMode.IsChecked = true;
             await CheckLatest("F5 in Chart View");
+
+            // A new project changes both the selected project's rank and its display name.
+            window.Rows.SelectedIndex = 1;
+            Check(window.InspectorTitle.Text == "Notes", "Select the second project before refreshing.");
+            AddProject("east", 1000);
+            window.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.F5 });
+            for (int i = 0; i < 250 && window.Loading.IsVisible; i++) await Task.Delay(20);
+            window.UpdateLayout();
+            Check(window.Rows.SelectedIndex == 2 &&
+                (window.Rows.SelectedItem as DisplayRow)?.Source?.Key == "/examples/west/Notes" &&
+                window.InspectorTitle.Text == "Notes (2)" &&
+                window.ActivityCard.SessionRows.Items.Cast<ActivitySession>().Single().Source.Key == "west",
+                "F5 keeps the selected project, inspector and linked sessions together after reordering.");
+            window.LoadSnapshot(SampleUsage.Week(), SampleUsage.Today);
+            Check(window.Rows.SelectedIndex == 0, "Select the first available project if the old one disappeared.");
         }
         finally { window.Close(); }
     }

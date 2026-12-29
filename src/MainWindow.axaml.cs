@@ -286,7 +286,7 @@ public partial class MainWindow : Window
         Status.Text = $"{(skipped > 0 ? "!" : "✓")}  {scan.Files:N0} files  ·  {skipped:N0} skipped";
         ToolTip.SetTip(Status, $"{scan.Skipped:N0} inaccessible items and {scan.Malformed:N0} unreadable records");
         UpdateLimit();
-        Update();
+        Update(section == Section.Projects ? Selection?.Key : null);
     }
 
     private static void SetChoices(ComboBox box, string all, IEnumerable<Choice> choices)
@@ -329,7 +329,7 @@ public partial class MainWindow : Window
 
     internal static string Percent(double ratio) => ratio is > 0 and < 0.001 ? "<0.1%" : $"{ratio * 100:0.#}%";
 
-    private void Update()
+    private void Update(string? keepProject = null)
     {
         Layout.Classes.Set("sessions", section == Section.Sessions);
         Layout.Classes.Set("threads", section == Section.Subagents);
@@ -353,7 +353,7 @@ public partial class MainWindow : Window
         EmptyNote.Text = scan.Files == 0 ? "Open Data source and choose your Codex folder." :
             "Try All time or clear the project and model filters.";
         ActivityCard.SetReport(report);
-        ShowRows();
+        ShowRows(keepProject);
     }
 
     private void UpdateSummary(Stats all, double width)

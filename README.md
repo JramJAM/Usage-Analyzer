@@ -11,7 +11,9 @@ The app reads local session history without changing it. It works offline and ne
 1. Open **JAM Usage Analyzer**. The first scan can take a few seconds.
 2. The app opens in **Power View** on the **Projects** report. It shows the last seven calendar days, including today. Choose **All time** to include older activity.
 3. Select a project row to see its counts in the **Inspector** and its sessions below the report. For a visual overview, choose **Chart View** at the top left.
-4. Press **F5** or select the refresh button to pick up new activity. When you open or refresh the app, the **Token activity** and **Sessions** tables in Power View scroll to the newest entries. Scroll up to see earlier dates.
+4. Press **F5** or select the refresh button to pick up new activity. Your project stays highlighted even if it moves in the list. If it’s no longer in the report, the app selects the first available project.
+
+When you open or refresh the app, the **Token activity** and **Sessions** tables in Power View scroll to the newest entries. Scroll up to see earlier dates.
 
 The **sun** (light) or **moon** (dark) just left of **Data source** shows the current mode. The app follows your desktop by default. Select the icon to switch modes. The app remembers your choice the next time you open it.
 
