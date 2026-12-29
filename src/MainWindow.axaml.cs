@@ -1,9 +1,11 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Styling;
 
 namespace UsageAnalyzer;
 
@@ -35,6 +37,11 @@ public partial class MainWindow : Window
     internal MainWindow(bool scanOnOpen)
     {
         InitializeComponent();
+        var app = (App)Application.Current!;
+        ActualThemeVariantChanged += (_, _) => UpdateAppearanceButton();
+        app.ContrastChanged += UpdateAppearanceButton;
+        Closed += (_, _) => app.ContrastChanged -= UpdateAppearanceButton;
+        UpdateAppearanceButton();
         InstallLicenseCorner();
         folder = defaultHome;
         navigation = [ProjectsButton, ModelsButton, ReasoningButton, SubagentsButton, SessionsButton];
@@ -112,6 +119,20 @@ public partial class MainWindow : Window
         }
     }
 
+    private void SwitchAppearance(object? sender, RoutedEventArgs e) => ((App)Application.Current!).ToggleMode();
+
+    private void UpdateAppearanceButton()
+    {
+        bool dark = ActualThemeVariant == ThemeVariant.Dark;
+        Moon.IsVisible = dark;
+        Sun.IsVisible = !dark;
+        AppearanceButton.IsEnabled = !((App)Application.Current!).HighContrast;
+        string action = !AppearanceButton.IsEnabled ? "System contrast theme is active" :
+            dark ? "Switch to light mode" : "Switch to dark mode";
+        ToolTip.SetTip(AppearanceButton, action);
+        AutomationProperties.SetName(AppearanceButton, action);
+    }
+
     private void ToggleInspector(object? sender, RoutedEventArgs e)
     {
         if (Bounds.Width < 1010) overlayInspector = !overlayInspector;
@@ -140,9 +161,11 @@ public partial class MainWindow : Window
             if (report != null) UpdateSummary(report.All, w);
             Layout.Classes.Set("wide", w >= 1500);
             Summary.MinHeight = h <= 750 ? 59 : 69;
-            AppName.IsVisible = !narrow;
+            // Allow for the wider date filter and different font metrics on Linux.
+            AppName.IsVisible = w >= (OperatingSystem.IsWindows() ? 1010 : 1040);
+            Commands.ColumnSpacing = w < 1100 ? 3 : 6;
             AppName.FontSize = w < 1100 ? 13 : 15;
-            SourceCaption.IsVisible = ExportCaption.IsVisible = w >= 875;
+            SourceCaption.IsVisible = ExportCaption.IsVisible = w >= (OperatingSystem.IsWindows() ? 875 : 900);
             ProjectFilter.Width = w < 1100 ? 138 : 152;
             ModelFilter.Width = w < 1100 ? 154 : 157;
             RangeFilter.Width = OperatingSystem.IsWindows() ? 148 : 162;

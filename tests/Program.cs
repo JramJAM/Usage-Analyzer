@@ -1,5 +1,6 @@
 using System.Globalization;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Interactivity;
@@ -71,6 +72,15 @@ internal static class TestRunner
                             await Task.Delay(250);
                             Check(window.IsVisible && window.Rows.Items.Count == 4 && window.ActivityCard.Bounds.Width > 0,
                                 "Native dashboard layout");
+                            if (colors.ContrastPreference != ColorContrastPreference.High)
+                            {
+                                var initial = window.ActualThemeVariant;
+                                window.AppearanceButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                                Check(window.ActualThemeVariant != initial, "Change the native window mode.");
+                                window.AppearanceButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                                Check(window.ActualThemeVariant == initial && Application.Current.RequestedThemeVariant == ThemeVariant.Default,
+                                    "Switching back must resume desktop appearance.");
+                            }
                             await LicenseTests.RunNative(window);
                         }
                         else
@@ -294,11 +304,25 @@ internal static class TestRunner
         Check(window.Empty.IsVisible && Rows().Length == 0 && !window.ExportButton.IsEnabled, "Handle no matching usage.");
         window.ProjectFilter.SelectedIndex = window.ModelFilter.SelectedIndex = 0;
         window.RangeFilter.SelectedIndex = 1;
-        Application.Current!.RequestedThemeVariant = ThemeVariant.Light;
+        var app = (App)Application.Current!;
+        Check(window.Moon.IsVisible && !window.Sun.IsVisible &&
+            AutomationProperties.GetName(window.AppearanceButton) == "Switch to light mode", "Moon shows dark mode.");
+        window.AppearanceButton.Focus();
+        window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+        window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
         Layout(window);
-        Check(window.ActualThemeVariant == ThemeVariant.Light && Rows().Length == 4, "Switch theme and clear filters.");
+        Check(window.ActualThemeVariant == ThemeVariant.Light && Rows().Length == 4 && window.Sun.IsVisible &&
+            !window.Moon.IsVisible && AutomationProperties.GetName(window.AppearanceButton) == "Switch to dark mode",
+            "Space switches to light mode and shows the sun.");
         await Capture(window, "light");
-        Application.Current.RequestedThemeVariant = ThemeVariant.Dark;
+        Click(window.AppearanceButton);
+        Check(window.Moon.IsVisible && window.ActualThemeVariant == ThemeVariant.Dark, "Switch back to dark mode.");
+        app.ApplyContrast(new PlatformColorValues { ContrastPreference = ColorContrastPreference.High });
+        Check(!window.AppearanceButton.IsEnabled && app.RequestedThemeVariant == ThemeVariant.Default,
+            "Contrast themes temporarily take priority.");
+        app.ApplyContrast(app.PlatformSettings!.GetColorValues());
+        Check(window.AppearanceButton.IsEnabled && window.ActualThemeVariant == ThemeVariant.Dark,
+            "Leaving high contrast restores the previous mode.");
         window.Width = 1920;
         window.Height = 1080;
         Layout(window);
@@ -310,6 +334,15 @@ internal static class TestRunner
         Check(!window.Daily.IsVisible && window.Inspector.IsVisible && window.ActivityCard.IsVisible,
             "Compact window keeps both panes.");
         await Capture(window, "small");
+        foreach (int width in new[] { 1100, 1040, 1010, 900, 875, 720 })
+        {
+            window.Width = width;
+            Layout(window);
+            Check(window.RefreshButton.Bounds.Right < window.AppearanceButton.Bounds.Left &&
+                window.AppearanceButton.Bounds.Right < window.SourceButton.Bounds.Left &&
+                window.HelpButton.Bounds.Right <= window.Commands.Bounds.Width,
+                $"Toolbar clipped at {width}: help ends at {window.HelpButton.Bounds.Right} of {window.Commands.Bounds.Width}.");
+        }
         window.Width = window.MinWidth;
         window.Height = window.MinHeight;
         Layout(window);
