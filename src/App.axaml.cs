@@ -22,16 +22,23 @@ public partial class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         var settings = PlatformSettings;
-        if (settings != null)
-        {
-            ApplyContrast(settings.GetColorValues());
-            settings.ColorValuesChanged += (_, colors) => ApplyContrast(colors);
-        }
+        // Install checks and tests have no desktop lifetime and must leave the user profile alone.
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            var root = Environment.GetFolderPath(OperatingSystem.IsWindows()
+                ? Environment.SpecialFolder.LocalApplicationData : Environment.SpecialFolder.ApplicationData,
+                Environment.SpecialFolderOption.DoNotVerify);
+            LoadAppearance(Path.IsPathFullyQualified(root) ? Path.Combine(root, "JAM Usage Analyzer") : null,
+                settings?.GetColorValues());
             desktop.MainWindow = new MainWindow();
+        }
+        else if (settings != null) ApplyContrast(settings.GetColorValues());
+        if (settings != null)
+            settings.ColorValuesChanged += (_, colors) => ApplyContrast(colors);
         base.OnFrameworkInitializationCompleted();
     }
 
+    private ModePreference? preference;
     private ResourceDictionary? contrast;
     private ThemeVariant? suspendedMode;
     internal bool HighContrast => suspendedMode != null;
@@ -40,12 +47,22 @@ public partial class App : Application
     private static ThemeVariant DesktopMode(PlatformColorValues colors) =>
         colors.ThemeVariant == PlatformThemeVariant.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
 
-    internal void ToggleMode()
+    internal void LoadAppearance(string? folder, PlatformColorValues? colors)
     {
-        if (HighContrast) return;
+        preference = folder == null ? null : new ModePreference(folder);
+        suspendedMode = null;
+        RequestedThemeVariant = preference?.Read() ?? ThemeVariant.Default;
+        if (colors != null) ApplyContrast(colors);
+    }
+
+    internal bool ToggleMode()
+    {
+        if (HighContrast) return true;
         var next = ActualThemeVariant == ThemeVariant.Dark ? ThemeVariant.Light : ThemeVariant.Dark;
-        RequestedThemeVariant = PlatformSettings is { } settings && next == DesktopMode(settings.GetColorValues())
+        var mode = PlatformSettings is { } settings && next == DesktopMode(settings.GetColorValues())
             ? ThemeVariant.Default : next;
+        RequestedThemeVariant = mode;
+        return preference?.Save(mode) == true;
     }
 
     internal void ApplyContrast(PlatformColorValues colors)
@@ -58,10 +75,15 @@ public partial class App : Application
         }
         else
         {
-            // Resume automatic changes as soon as the desktop matches the temporary mode.
+            // A desktop change can also make an override redundant while the app is closed.
             var mode = suspendedMode ?? RequestedThemeVariant;
             suspendedMode = null;
-            RequestedThemeVariant = mode == DesktopMode(colors) ? ThemeVariant.Default : mode;
+            if (mode == DesktopMode(colors))
+            {
+                mode = ThemeVariant.Default;
+                preference?.Save(mode);
+            }
+            RequestedThemeVariant = mode;
         }
 
         // Fluent owns the regular light, dark and accent resources. Only override

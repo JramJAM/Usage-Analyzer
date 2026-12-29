@@ -51,6 +51,42 @@ internal static class ThemeTests
         }
     }
 
+    internal static void CheckPersistence(App app, string folder)
+    {
+        var preference = new ModePreference(folder);
+        var light = new PlatformColorValues { ThemeVariant = PlatformThemeVariant.Light };
+        var dark = new PlatformColorValues { ThemeVariant = PlatformThemeVariant.Dark };
+        var contrast = new PlatformColorValues { ContrastPreference = ColorContrastPreference.High };
+        foreach (var mode in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+        {
+            var opposite = mode == ThemeVariant.Dark ? light : dark;
+            var match = mode == ThemeVariant.Dark ? dark : light;
+            if (!preference.Save(mode)) throw new InvalidOperationException("Could not save a test mode.");
+            app.LoadAppearance(folder, contrast);
+            if (!app.HighContrast || app.RequestedThemeVariant != ThemeVariant.Default || preference.Read() != mode)
+                throw new InvalidOperationException("Starting in high contrast must preserve the saved preference.");
+            app.ApplyContrast(opposite);
+            if (app.HighContrast || app.RequestedThemeVariant != mode)
+                throw new InvalidOperationException("Restore the override after high contrast.");
+            app.ApplyContrast(match);
+            if (app.RequestedThemeVariant != ThemeVariant.Default || Directory.EnumerateFiles(folder).Any())
+                throw new InvalidOperationException("A live desktop match must clear the preference.");
+
+            if (!preference.Save(mode)) throw new InvalidOperationException("Could not save a test mode.");
+            app.LoadAppearance(folder, match);
+            app.LoadAppearance(folder, opposite);
+            if (app.RequestedThemeVariant != ThemeVariant.Default || Directory.EnumerateFiles(folder).Any())
+                throw new InvalidOperationException("A desktop match while closed must restore automatic mode.");
+        }
+        File.WriteAllText(Path.Combine(folder, "appearance.txt"), "invalid");
+        app.LoadAppearance(folder, light);
+        if (app.RequestedThemeVariant != ThemeVariant.Default)
+            throw new InvalidOperationException("Ignore invalid appearance settings.");
+        var blocked = new ModePreference(Path.Combine(folder, "appearance.txt"));
+        if (blocked.Save(ThemeVariant.Dark)) throw new InvalidOperationException("Report an unwritable setting.");
+        preference.Save(ThemeVariant.Default);
+    }
+
     internal static void CheckWindow(MainWindow window)
     {
         var app = Application.Current!;

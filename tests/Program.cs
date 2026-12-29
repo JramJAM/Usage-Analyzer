@@ -37,9 +37,13 @@ internal static class TestRunner
             var builder = native ? App.DesktopBuilder() : AppBuilder.Configure<App>().UseSkia()
                 .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
             builder.SetupWithoutStarting();
+            var app = (App)Application.Current!;
+            string preferences = Path.Combine(home.FullName, "settings");
+            app.LoadAppearance(preferences, app.PlatformSettings!.GetColorValues());
             if (!native)
             {
                 ThemeTests.Run();
+                ThemeTests.CheckPersistence(app, preferences);
                 Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
             }
             using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(2));
@@ -76,10 +80,17 @@ internal static class TestRunner
                             {
                                 var initial = window.ActualThemeVariant;
                                 window.AppearanceButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                                Check(window.ActualThemeVariant != initial, "Change the native window mode.");
+                                var selected = window.ActualThemeVariant;
+                                Check(selected != initial, "Change the native window mode.");
+                                app.RequestedThemeVariant = ThemeVariant.Default;
+                                app.LoadAppearance(preferences, colors);
+                                Check(window.ActualThemeVariant == selected, "Restore the saved mode on startup.");
                                 window.AppearanceButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                                Check(window.ActualThemeVariant == initial && Application.Current.RequestedThemeVariant == ThemeVariant.Default,
+                                Check(window.ActualThemeVariant == initial && app.RequestedThemeVariant == ThemeVariant.Default &&
+                                    !Directory.EnumerateFiles(preferences).Any(),
                                     "Switching back must resume desktop appearance.");
+                                app.LoadAppearance(preferences, colors);
+                                Check(app.RequestedThemeVariant == ThemeVariant.Default, "Stay automatic on the next startup.");
                             }
                             await LicenseTests.RunNative(window);
                         }

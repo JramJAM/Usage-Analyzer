@@ -119,7 +119,14 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SwitchAppearance(object? sender, RoutedEventArgs e) => ((App)Application.Current!).ToggleMode();
+    private void SwitchAppearance(object? sender, RoutedEventArgs e)
+    {
+        if (!((App)Application.Current!).ToggleMode())
+        {
+            Status.Text = "Appearance changed but could not be saved.";
+            ToolTip.SetTip(Status, "Check write access to your local app settings folder.");
+        }
+    }
 
     private void UpdateAppearanceButton()
     {
