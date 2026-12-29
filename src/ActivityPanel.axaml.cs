@@ -64,19 +64,24 @@ public partial class ActivityPanel : UserControl
         PeriodRows.IsVisible = PeriodLabels.IsVisible = peak > 0;
         PeriodRows.ItemsSource = peak == 0 ? Array.Empty<ActivityPeriod>() :
             report.Periods.Select(p => new ActivityPeriod(p, scale)).ToArray();
+        ShowLatestOnLoad(PeriodRows);
         SelectRow(null);
-
-        // A report can be replaced before the control is first shown. Wait until the
-        // virtualizing panel has a viewport before asking for the newest period.
-        PeriodRows.LayoutUpdated -= ShowLatest;
-        if (PeriodCount > 0) PeriodRows.LayoutUpdated += ShowLatest;
     }
 
-    private void ShowLatest(object? sender, EventArgs e)
+    private static void ShowLatestOnLoad(ListBox list)
     {
-        if (!PeriodRows.IsEffectivelyVisible || PeriodRows.Bounds.Height <= 0) return;
-        PeriodRows.LayoutUpdated -= ShowLatest;
-        PeriodRows.ScrollIntoView(PeriodCount - 1);
+        list.LayoutUpdated -= ShowLatest;
+        if (list.ItemCount > 0) list.LayoutUpdated += ShowLatest;
+    }
+
+    private static void ShowLatest(object? sender, EventArgs e)
+    {
+        // Chart View can hide the lists during a refresh. Wait for the new viewport,
+        // then scroll once so later layout changes leave manual scrolling alone.
+        if (sender is not ListBox { IsEffectivelyVisible: true, Scroll: ScrollViewer viewer } list ||
+            viewer.Viewport.Height <= 0 || viewer.Extent.Height <= 0) return;
+        list.LayoutUpdated -= ShowLatest;
+        viewer.ScrollToEnd();
     }
 
     private void SetBarWidths(object? sender, EventArgs e)
@@ -118,8 +123,8 @@ public partial class ActivityPanel : UserControl
             ToolTip.SetTip(SessionCaption, SessionCaption.Text);
             sessionDigits = sessions.Length == 0 ? 0 : sessions.Max(s => s.Source.Values.Total).ToString("N0").Length;
             SessionRows.ItemsSource = sessions;
-            if (sessions.Length > 0) SessionRows.ScrollIntoView(0);
         }
+        ShowLatestOnLoad(SessionRows);
         Fit();
     }
 

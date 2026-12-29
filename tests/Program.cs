@@ -107,6 +107,7 @@ internal static class TestRunner
                         }
                     }
                     finally { window.Close(); }
+                    await CheckActivityScroll(home.FullName);
                     passed = true;
                 }
                 catch (Exception error) { Console.Error.WriteLine(error); }
@@ -122,6 +123,56 @@ internal static class TestRunner
             Environment.SetEnvironmentVariable("CODEX_HOME", original);
             home.Delete(true);
         }
+    }
+
+    private static async Task CheckActivityScroll(string home)
+    {
+        var history = Directory.CreateDirectory(Path.Combine(home, "sessions"));
+        for (int i = 0; i < 30; i++)
+        {
+            var at = DateTimeOffset.Now.AddHours(-i);
+            File.WriteAllText(Path.Combine(history.FullName, $"scroll-{i}.jsonl"),
+                $$"""{"timestamp":"{{at:O}}","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":100,"output_tokens":5} } } }""");
+        }
+
+        var window = new MainWindow { ShowActivated = false, ShowInTaskbar = false, Opacity = 0, Height = 700 };
+        window.RangeFilter.SelectedIndex = 2; // Make both tables overflow even at the default text size.
+        var lists = new[] { window.ActivityCard.PeriodRows, window.ActivityCard.SessionRows };
+        async Task CheckLatest(string action)
+        {
+            for (int i = 0; i < 250; i++)
+            {
+                await Task.Delay(20);
+                window.UpdateLayout();
+                if (!window.Loading.IsVisible && lists.All(list => list.ItemCount >= 30 &&
+                    list.Scroll is ScrollViewer viewer && viewer.ScrollBarMaximum.Y > 0 &&
+                    Math.Abs(viewer.Offset.Y - viewer.ScrollBarMaximum.Y) < 1 &&
+                    list.ContainerFromIndex(list.ItemCount - 1) != null)) return;
+            }
+            throw new InvalidOperationException($"Expected both tables at the bottom after {action}. " +
+                string.Join(", ", lists.Select(list => $"{list.Name} {list.Scroll?.Offset.Y}/{list.Scroll?.Extent.Height}")));
+        }
+
+        window.Show();
+        try
+        {
+            await CheckLatest("opening");
+            foreach (var list in lists) list.Scroll!.Offset = default;
+            window.UpdateLayout();
+            await Task.Delay(100);
+            Check(lists.All(list => list.Scroll!.Offset.Y == 0), "Allow scrolling back through earlier activity.");
+            window.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.F5 });
+            await CheckLatest("F5");
+            foreach (var list in lists) list.Scroll!.Offset = default;
+            window.ChartMode.IsChecked = true;
+            window.UpdateLayout();
+            window.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.F5 });
+            for (int i = 0; i < 250 && window.Loading.IsVisible; i++) await Task.Delay(20);
+            Check(!window.Loading.IsVisible, "Finish the refresh while Power View is hidden.");
+            window.PowerMode.IsChecked = true;
+            await CheckLatest("F5 in Chart View");
+        }
+        finally { window.Close(); }
     }
 
     private static async Task CheckExport(string folder)
