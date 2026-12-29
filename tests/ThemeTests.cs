@@ -8,47 +8,65 @@ namespace UsageAnalyzer;
 
 internal static class ThemeTests
 {
+    private static Color Read(string key)
+    {
+        var app = Application.Current!;
+        app.TryGetResource(key, app.ActualThemeVariant, out var value);
+        return value switch
+        {
+            ISolidColorBrush brush => brush.Color,
+            Color color => color,
+            _ => throw new InvalidOperationException($"Missing theme resource {key}")
+        };
+    }
+
     internal static void Run()
     {
         var app = (App)Application.Current!;
         var original = app.RequestedThemeVariant;
-        var target = new Border();
-        using var binding = target.Bind(Border.BackgroundProperty, app.GetResourceObservable("AccentInk"));
-        Color Read(string key) => app.TryGetResource(key, app.ActualThemeVariant, out var value) &&
-            value is ISolidColorBrush brush ? brush.Color : throw new InvalidOperationException($"Missing {key}");
+        if (original != ThemeVariant.Default) throw new InvalidOperationException("App appearance must follow the system.");
         try
         {
             foreach (var variant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
             {
                 app.RequestedThemeVariant = variant;
-                foreach (var accent in new[] { Colors.White, Colors.Black, Colors.Yellow, Colors.Orange, Colors.Navy, Colors.Teal })
-                {
-                    app.ApplyColors(new PlatformColorValues { AccentColor1 = accent });
-                    if (target.Background is not ISolidColorBrush live || live.Color != Read("AccentInk"))
-                        throw new InvalidOperationException("An existing control missed an accent change.");
-                    foreach (var key in new[] { "Workspace", "Rail", "Surface", "Selected" })
-                        if (AppTheme.Contrast(Read("AccentInk"), Read(key)) < 4.5 ||
-                            AppTheme.Contrast(Read("Muted"), Read(key)) < 4.5)
-                            throw new InvalidOperationException($"Unreadable text on {variant} {key} with {accent}.");
-                    foreach (var key in new[] { "Chart", "Agent", "Record" })
-                        if (AppTheme.Contrast(Read(key), Read("Track")) < 3)
-                            throw new InvalidOperationException($"Unreadable {variant} {key} with {accent}.");
-                    if (AppTheme.Contrast(Read("AccentButtonForeground"), Read("AccentButtonBackground")) < 4.5)
-                        throw new InvalidOperationException($"Unreadable {variant} action button with {accent}.");
-                }
-                var prior = Read("Selected");
-                app.ApplyColors(new PlatformColorValues { AccentColor1 = Colors.Orange });
-                if (prior == Read("Selected") || Read("Chart") == Read("Agent"))
-                    throw new InvalidOperationException("Selections must follow accent changes and chart series must differ.");
+                var key = variant == ThemeVariant.Dark ? "SystemAccentColorLight2" : "SystemAccentColorDark2";
+                if (Read("AccentInk") != Read(key))
+                    throw new InvalidOperationException($"Expected {key} for {variant} accent text.");
+                if (Read("SystemControlPageBackgroundChromeLowBrush") == Read("SystemControlForegroundBaseHighBrush"))
+                    throw new InvalidOperationException("System text and background must differ.");
             }
-            app.ApplyColors(new PlatformColorValues { ContrastPreference = ColorContrastPreference.High });
-            if (Read("Workspace") != Read("Surface") || Read("Muted") != Read("SystemControlForegroundBaseHighBrush"))
-                throw new InvalidOperationException("Contrast mode must use system text on system backgrounds.");
+            if (OperatingSystem.IsWindows())
+            {
+                app.ApplyContrast(new PlatformColorValues { ContrastPreference = ColorContrastPreference.High });
+                if (Read("SystemControlPageBackgroundChromeLowBrush") != Read("SystemControlBackgroundChromeMediumBrush") ||
+                    Read("AccentInk") != Read("SystemControlForegroundBaseHighBrush"))
+                    throw new InvalidOperationException("Use the Windows contrast theme for both panes and headings.");
+            }
         }
         finally
         {
-            app.ApplyColors(app.PlatformSettings?.GetColorValues() ?? new PlatformColorValues());
+            app.ApplyContrast(app.PlatformSettings!.GetColorValues());
             app.RequestedThemeVariant = original;
         }
+    }
+
+    internal static void CheckWindow(MainWindow window)
+    {
+        var app = Application.Current!;
+        if (window.Background is not ISolidColorBrush background ||
+            background.Color != Read("SystemControlPageBackgroundChromeLowBrush"))
+            throw new InvalidOperationException("The report must use the Fluent page background.");
+        var original = Read("SystemAccentColorLight2");
+        try
+        {
+            // Simulate a system resource change without touching desktop preferences.
+            var replacement = original == Colors.Orange ? Colors.Azure : Colors.Orange;
+            app.Resources["SystemAccentColorLight2"] = replacement;
+            if (window.InspectorIcon.Foreground is not ISolidColorBrush live || live.Color != replacement)
+                throw new InvalidOperationException("Existing controls must receive live system accent changes.");
+        }
+        finally { app.Resources.Remove("SystemAccentColorLight2"); }
+        if (Read("AccentInk") != original) throw new InvalidOperationException("Restoring the system accent failed.");
     }
 }

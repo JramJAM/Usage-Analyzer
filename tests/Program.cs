@@ -62,6 +62,9 @@ internal static class TestRunner
                             Check(Application.Current.RequestedThemeVariant == ThemeVariant.Default &&
                                 window.ActualThemeVariant == (colors.ThemeVariant == PlatformThemeVariant.Dark ? ThemeVariant.Dark : ThemeVariant.Light),
                                 "Follow the current system application appearance.");
+                            if (OperatingSystem.IsWindows() && colors.ContrastPreference != ColorContrastPreference.High)
+                                Check(window.TryFindResource("SystemAccentColor", window.ActualThemeVariant, out var accent) &&
+                                      Equals(accent, colors.AccentColor1), "Fluent uses the Windows accent.");
                             if (OperatingSystem.IsLinux() && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DISPLAY")))
                                 Check(backend == "Avalonia.Wayland", "Expected a native Wayland window.");
                             window.LoadSnapshot(SampleUsage.Week(), SampleUsage.Today);
@@ -181,13 +184,7 @@ internal static class TestRunner
         Check(window.ActualThemeVariant == ThemeVariant.Dark, "Expected dark mode.");
         await Capture(window, "projects", 2);
         await Capture(window, "default");
-        var app = (App)Application.Current!;
-        var usual = window.InspectorIcon.Foreground;
-        app.ApplyColors(new PlatformColorValues { AccentColor1 = Avalonia.Media.Colors.Orange });
-        Layout(window);
-        Check(!Equals(window.InspectorIcon.Foreground, usual), "Open windows must receive accent changes.");
-        await Capture(window, "accent");
-        app.ApplyColors(app.PlatformSettings!.GetColorValues());
+        ThemeTests.CheckWindow(window);
         Layout(window);
         CheckBars();
         var first = window.DetailsButton;

@@ -2,7 +2,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform;
-using Avalonia.Styling;
+using Avalonia.Controls;
 
 namespace UsageAnalyzer;
 
@@ -21,18 +21,31 @@ public partial class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         var settings = PlatformSettings;
-        ApplyColors(settings?.GetColorValues() ?? new PlatformColorValues());
         if (settings != null)
-            settings.ColorValuesChanged += (_, colors) => ApplyColors(colors);
+        {
+            ApplyContrast(settings.GetColorValues());
+            settings.ColorValuesChanged += (_, colors) => ApplyContrast(colors);
+        }
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             desktop.MainWindow = new MainWindow();
         base.OnFrameworkInitializationCompleted();
     }
 
-    internal void ApplyColors(PlatformColorValues colors)
+    private ResourceDictionary? contrast;
+
+    internal void ApplyContrast(PlatformColorValues colors)
     {
-        // Leave theme selection to Avalonia, including live OS changes and per-window variants.
-        Resources.ThemeDictionaries[ThemeVariant.Light] = AppTheme.Palette(colors, dark: false);
-        Resources.ThemeDictionaries[ThemeVariant.Dark] = AppTheme.Palette(colors, dark: true);
+        // Fluent owns the regular light, dark and accent resources. Only override
+        // them when Windows supplies a contrast theme, including user-edited colors.
+        if (contrast != null)
+        {
+            Resources.MergedDictionaries.Remove(contrast);
+            contrast = null;
+        }
+        if (OperatingSystem.IsWindows() && colors.ContrastPreference == ColorContrastPreference.High)
+        {
+            contrast = WindowsContrast.Resources();
+            Resources.MergedDictionaries.Add(contrast);
+        }
     }
 }

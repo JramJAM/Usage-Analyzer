@@ -25,8 +25,8 @@
         <TextBlock Grid.Column="1" Classes="secondary" TextAlignment="Right" Text="{Binding Note}" ToolTip.Tip="{Binding Note}" />
         <Grid Grid.Column="2" ColumnDefinitions="*,47" Margin="4,0,0,0">
           <ProgressBar Value="{Binding Bar}" IsVisible="{Binding ShowBar}" Height="7" MinWidth="0" Width="NaN"
-                       HorizontalAlignment="Stretch" VerticalAlignment="Center" Foreground="{DynamicResource Chart}"
-                       Background="{DynamicResource Track}" CornerRadius="0" />
+                       HorizontalAlignment="Stretch" VerticalAlignment="Center" Foreground="{DynamicResource AccentButtonBackground}"
+                       Background="{DynamicResource SystemControlBackgroundListMediumBrush}" CornerRadius="0" />
           <TextBlock Classes="count" Grid.Column="1" Text="{Binding Share}" FontWeight="SemiBold" />
         </Grid>
         <TextBlock Classes="count" Grid.Column="3" Text="{Binding Input}" ToolTip.Tip="{Binding Input}" />
@@ -36,13 +36,13 @@
         <TextBlock Classes="count" Grid.Column="7" Text="{Binding Total}" FontWeight="SemiBold" ToolTip.Tip="{Binding Total}" />
         <Button Grid.Column="8" Classes="bare" Padding="0" IsVisible="{Binding ShowBar}" Focusable="False"
                 Click="OpenRow" ToolTip.Tip="Full details (Enter)" AutomationProperties.Name="Open full details">
-          <PathIcon Data="{StaticResource ArrowIcon}" Width="6" Height="10" Foreground="{DynamicResource Muted}" />
+          <PathIcon Data="{StaticResource ArrowIcon}" Width="6" Height="10" Foreground="{DynamicResource SystemControlForegroundBaseMediumHighBrush}" />
         </Button>
       </local:ReportGrid>
     </DataTemplate>
   </Window.Resources>
   <Window.Styles>
-    <Style Selector="Border.heat"><Setter Property="Background" Value="{DynamicResource Chart}" /></Style>
+    <Style Selector="Border.heat"><Setter Property="Background" Value="{DynamicResource AccentButtonBackground}" /></Style>
     <Style Selector="Button.bare">
       <Setter Property="Padding" Value="7,2" />
       <Setter Property="Background" Value="Transparent" />
@@ -51,10 +51,10 @@
     </Style>
     <Style Selector="Button.tab">
       <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumHighBrush}" />
       <Setter Property="CornerRadius" Value="0" />
       <Setter Property="BorderThickness" Value="0,0,1,0" />
-      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
       <Setter Property="Padding" Value="12,2" />
       <Setter Property="FontSize" Value="13" />
       <Setter Property="VerticalAlignment" Value="Stretch" />
@@ -64,20 +64,20 @@
       <Setter Property="FontSize" Value="12" />
     </Style>
     <Style Selector="Button.tab.chosen">
-      <Setter Property="Background" Value="{DynamicResource Selected}" />
+      <Setter Property="Background" Value="{DynamicResource SystemControlHighlightListLowBrush}" />
       <Setter Property="Foreground" Value="{DynamicResource AccentInk}" />
       <Setter Property="BorderBrush" Value="{DynamicResource AccentInk}" />
       <Setter Property="BorderThickness" Value="0,0,0,2" />
     </Style>
     <Style Selector="Border.key">
-      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="2" />
       <Setter Property="Padding" Value="4,0" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.sort">
-      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumHighBrush}" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Right" />
       <Setter Property="FontSize" Value="12" />
@@ -102,7 +102,7 @@
       <Setter Property="Margin" Value="9,0,0,0" />
       <Setter Property="Width" Value="14" />
       <Setter Property="Height" Value="14" />
-      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumHighBrush}" />
     </Style>
     <Style Selector="TextBlock.metricValue">
       <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
@@ -141,7 +141,7 @@
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="Template">
         <ControlTemplate>
-          <Border BorderBrush="{DynamicResource Rule}" BorderThickness="0,0,0,1" Background="{TemplateBinding Background}">
+          <Border BorderBrush="{DynamicResource SystemControlBackgroundListLowBrush}" BorderThickness="0,0,0,1" Background="{TemplateBinding Background}">
             <Panel>
               <Border BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="3,0,0,0" />
               <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
@@ -152,18 +152,18 @@
       </Setter>
     </Style>
     <Style Selector="ListBox#Rows ListBoxItem:nth-child(even)">
-      <Setter Property="Background" Value="{DynamicResource Surface}" />
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumBrush}" />
     </Style>
     <Style Selector="ListBox#Rows ListBoxItem:pointerover">
-      <Setter Property="Background" Value="{DynamicResource Rail}" />
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" />
     </Style>
     <Style Selector="ListBox#Rows ListBoxItem:selected">
-      <Setter Property="Background" Value="{DynamicResource Selected}" />
+      <Setter Property="Background" Value="{DynamicResource SystemControlHighlightListLowBrush}" />
       <Setter Property="BorderBrush" Value="{DynamicResource AccentInk}" />
     </Style>
     <Style Selector="StackPanel#InspectorBody Border.group">
       <Setter Property="BorderThickness" Value="0,1,0,0" />
-      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
       <Setter Property="Padding" Value="0,9" />
     </Style>
     <Style Selector="Grid.short StackPanel#InspectorBody Border.group">
@@ -187,7 +187,7 @@
   </Window.Styles>
   <Panel>
     <Grid x:Name="Layout" RowDefinitions="Auto,Auto,*,Auto">
-      <Border Background="{DynamicResource Rail}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="10,7">
+      <Border Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" BorderThickness="0,0,0,1" Padding="10,7">
         <Grid Classes="commands" ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="6">
           <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,12,0">
             <Image Source="/usage.png" Width="22" Height="22" />
@@ -219,32 +219,32 @@
           </Button>
         </Grid>
       </Border>
-      <Border Grid.Row="1" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
+      <Border Grid.Row="1" Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" BorderThickness="0,0,0,1">
         <Grid x:Name="Summary" ColumnDefinitions="*,*,*" MinHeight="69" VerticalAlignment="Center">
-          <Border Grid.Column="0" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,0" Padding="12,0" VerticalAlignment="Center">
+          <Border Grid.Column="0" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" BorderThickness="0,0,0,0" Padding="12,0" VerticalAlignment="Center">
             <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*" ColumnSpacing="12" RowSpacing="2">
               <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="7">
-                <PathIcon Data="{StaticResource TotalIcon}" Foreground="{DynamicResource Chart}" Width="14" Height="14" />
+                <PathIcon Data="{StaticResource TotalIcon}" Foreground="{DynamicResource AccentButtonBackground}" Width="14" Height="14" />
                 <TextBlock Text="Total tokens" Classes="secondary" FontWeight="Medium" />
               </StackPanel>
               <TextBlock Grid.Row="1" x:Name="TotalNumber" Classes="metricValue" />
               <TextBlock Grid.Row="1" Grid.Column="1" x:Name="TotalNote" Classes="secondary" />
             </Grid>
           </Border>
-          <Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0" Padding="12,0" VerticalAlignment="Center">
+          <Border Grid.Column="1" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" BorderThickness="1,0,0,0" Padding="12,0" VerticalAlignment="Center">
             <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*" ColumnSpacing="12" RowSpacing="2">
               <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="7">
-                <PathIcon Data="{StaticResource FreshIcon}" Foreground="{DynamicResource Chart}" Width="14" Height="14" />
+                <PathIcon Data="{StaticResource FreshIcon}" Foreground="{DynamicResource AccentButtonBackground}" Width="14" Height="14" />
                 <TextBlock Text="New input + output" Classes="secondary" FontWeight="Medium" />
               </StackPanel>
               <TextBlock Grid.Row="1" x:Name="WeightNumber" Classes="metricValue" />
               <TextBlock Grid.Row="1" Grid.Column="1" x:Name="WeightNote" Classes="secondary" />
             </Grid>
           </Border>
-          <Border Grid.Column="2" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0" Padding="12,0" VerticalAlignment="Center">
+          <Border Grid.Column="2" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" BorderThickness="1,0,0,0" Padding="12,0" VerticalAlignment="Center">
             <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*" ColumnSpacing="12" RowSpacing="2">
               <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="7">
-                <PathIcon Data="{StaticResource SubagentsIcon}" Foreground="{DynamicResource Agent}" Width="14" Height="14" />
+                <PathIcon Data="{StaticResource SubagentsIcon}" Foreground="{DynamicResource SystemControlForegroundBaseMediumHighBrush}" Width="14" Height="14" />
                 <TextBlock Text="Subagent share" Classes="secondary" FontWeight="Medium" />
               </StackPanel>
               <TextBlock Grid.Row="1" x:Name="AgentNumber" Classes="metricValue" />
@@ -255,7 +255,7 @@
       </Border>
       <Grid Grid.Row="2" x:Name="Workspace" ColumnDefinitions="*,5,320">
         <Grid x:Name="ReportArea" RowDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto">
-          <Border Background="{DynamicResource Rail}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
+          <Border Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" BorderThickness="0,0,0,1">
             <Grid ColumnDefinitions="*,Auto,Auto" MinHeight="35" Margin="0,0,6,0">
               <StackPanel Orientation="Horizontal">
                 <Button x:Name="ProjectsButton" Classes="tab" Click="Navigate" AutomationProperties.Name="Projects" ToolTip.Tip="Projects (Alt+1)">
@@ -297,7 +297,7 @@
               </Button>
             </Grid>
           </Border>
-          <Border Grid.Row="1" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
+          <Border Grid.Row="1" Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" BorderThickness="0,0,0,1">
             <local:ReportGrid MinHeight="26">
               <Button Grid.Column="0" x:Name="Sort0" Classes="bare sort" Click="SortClick" HorizontalContentAlignment="Left" />
               <Button Grid.Column="1" x:Name="Sort6" Classes="bare sort" Click="SortClick" />
@@ -316,23 +316,23 @@
             <TextBlock x:Name="EmptyTitle" Classes="h2" HorizontalAlignment="Center" />
             <TextBlock x:Name="EmptyNote" Classes="secondary" HorizontalAlignment="Center" TextWrapping="Wrap" />
           </StackPanel>
-          <Border Grid.Row="3" x:Name="TotalRow" Background="{DynamicResource Rail}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
+          <Border Grid.Row="3" x:Name="TotalRow" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" BorderThickness="0,1,0,0">
             <ContentControl x:Name="SelectionTotal" HorizontalContentAlignment="Stretch" ContentTemplate="{StaticResource ReportRow}" />
           </Border>
           <Grid Grid.Row="4" x:Name="Daily" Margin="9,5,9,8" RowDefinitions="Auto,*" MaxHeight="163">
             <Grid x:Name="DayLabels" />
             <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="DayRows" /></ScrollViewer>
           </Grid>
-          <Border Grid.Row="5" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1" Padding="9,5">
+          <Border Grid.Row="5" Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" BorderThickness="0,1" Padding="9,5">
             <TextBlock x:Name="Method" Classes="secondary" FontSize="11.5" TextWrapping="Wrap" />
           </Border>
           <local:ActivityPanel Grid.Row="6" x:Name="ActivityCard" />
         </Grid>
         <GridSplitter x:Name="Divider" Grid.Column="1" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
-                      Background="{DynamicResource Line}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                      Background="{DynamicResource SystemControlBackgroundBaseLowBrush}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                       Focusable="True" KeyboardIncrement="12" AutomationProperties.Name="Inspector width" />
-        <Grid x:Name="Inspector" Grid.Column="2" RowDefinitions="Auto,*,Auto" Background="{DynamicResource Surface}">
-          <Border Background="{DynamicResource Rail}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="12,0,4,0">
+        <Grid x:Name="Inspector" Grid.Column="2" RowDefinitions="Auto,*,Auto" Background="{DynamicResource SystemControlBackgroundChromeMediumBrush}">
+          <Border Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" BorderThickness="0,0,0,1" Padding="12,0,4,0">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" MinHeight="35">
               <PathIcon Data="{StaticResource InspectorIcon}" />
               <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="Inspector" FontSize="14" />
@@ -353,7 +353,7 @@
               <StackPanel x:Name="InspectorBody" />
             </StackPanel>
           </ScrollViewer>
-          <Border Grid.Row="2" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="8">
+          <Border Grid.Row="2" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" BorderThickness="0,1,0,0" Padding="8">
             <Grid ColumnDefinitions="Auto,*,Auto">
               <Button x:Name="DetailsButton" Click="OpenSelection" AutomationProperties.Name="Full details">
                 <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource InspectorIcon}" /><TextBlock Text="Full details" /></StackPanel>
@@ -365,14 +365,14 @@
           </Border>
         </Grid>
       </Grid>
-      <Border Grid.Row="3" Background="{DynamicResource Rail}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="10,0">
+      <Border Grid.Row="3" Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" BorderThickness="0,1,0,0" Padding="10,0">
         <Grid ColumnDefinitions="*,Auto,*" MinHeight="29">
           <TextBlock x:Name="Status" Classes="secondary" />
           <TextBlock Grid.Column="1" x:Name="KeysHint" Classes="secondary" Text="Alt + 1–5   Views    ·    ↑ ↓   Rows    ·    Enter   Details    ·    F5   Refresh" />
           <Button Grid.Column="2" x:Name="LimitBox" Click="SourceClick" Classes="bare" HorizontalAlignment="Right" AutomationProperties.Name="Recorded account usage">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <TextBlock x:Name="LimitTitle" Classes="secondary" />
-              <ProgressBar x:Name="LimitBar" Width="65" MinWidth="0" Height="5" CornerRadius="2" Foreground="{DynamicResource Record}" Background="{DynamicResource Track}" />
+              <ProgressBar x:Name="LimitBar" Width="65" MinWidth="0" Height="5" CornerRadius="2" Foreground="{DynamicResource AccentButtonBackground}" Background="{DynamicResource SystemControlBackgroundListMediumBrush}" />
               <TextBlock x:Name="LimitUsed" Classes="secondary" />
               <TextBlock x:Name="LimitAt" Classes="secondary" />
             </StackPanel>

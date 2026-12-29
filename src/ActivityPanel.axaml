@@ -1,20 +1,20 @@
 <UserControl x:Class="UsageAnalyzer.ActivityPanel" xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:UsageAnalyzer"
-    Background="{DynamicResource Workspace}">
+    Background="{DynamicResource SystemControlPageBackgroundChromeLowBrush}">
   <UserControl.Styles>
     <Style Selector="Border.strip">
-      <Setter Property="Background" Value="{DynamicResource Rail}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
       <Setter Property="BorderThickness" Value="0,0,0,1" />
       <Setter Property="Padding" Value="8,0" />
     </Style>
     <Style Selector="Border.labels">
-      <Setter Property="Background" Value="{DynamicResource Surface}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
       <Setter Property="BorderThickness" Value="0,0,0,1" />
     </Style>
     <Style Selector="Border.labels TextBlock">
-      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumHighBrush}" />
       <Setter Property="FontSize" Value="{DynamicResource ActivityLabelSize}" />
     </Style>
     <Style Selector="Grid.cells">
@@ -35,7 +35,7 @@
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Template">
         <ControlTemplate>
-          <ContentPresenter Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Rule}"
+          <ContentPresenter Background="{TemplateBinding Background}" BorderBrush="{DynamicResource SystemControlBackgroundListLowBrush}"
               BorderThickness="0,0,0,1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
               Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
         </ControlTemplate>
@@ -53,17 +53,17 @@
       <Setter Property="Cursor" Value="Hand" />
     </Style>
     <Style Selector="ListBox#SessionRows ListBoxItem:nth-child(even)">
-      <Setter Property="Background" Value="{DynamicResource Surface}" />
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumBrush}" />
     </Style>
     <Style Selector="ListBoxItem:pointerover, ListBoxItem:selected, ListBoxItem:focus-visible">
-      <Setter Property="Background" Value="{DynamicResource Selected}" />
+      <Setter Property="Background" Value="{DynamicResource SystemControlHighlightListLowBrush}" />
     </Style>
     <Style Selector="TextBlock.number">
       <Setter Property="TextAlignment" Value="Right" />
       <Setter Property="Width" Value="{DynamicResource ActivityNumberWidth}" />
     </Style>
   </UserControl.Styles>
-  <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
+  <Border BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" BorderThickness="0,1,0,0">
     <Grid ColumnDefinitions="*,1.04*">
       <Grid x:Name="ChartPane" RowDefinitions="36,Auto,*">
         <Border Classes="strip">
@@ -71,9 +71,9 @@
             <TextBlock Classes="h2" Text="Token activity" />
             <TextBlock Grid.Column="1" Classes="secondary" x:Name="RangeCaption" FontSize="{DynamicResource ActivityLabelSize}" />
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource ActivityGap}">
-              <Border Width="8" Height="8" Background="{DynamicResource Chart}" CornerRadius="2" />
+              <Border Width="8" Height="8" Background="{DynamicResource AccentButtonBackground}" CornerRadius="2" />
               <TextBlock Classes="secondary" Text="Main" FontSize="{DynamicResource ActivityLabelSize}" />
-              <Border Width="8" Height="8" Margin="3,0,0,0" Background="{DynamicResource Agent}" CornerRadius="2" />
+              <Border Width="8" Height="8" Margin="3,0,0,0" Background="{DynamicResource SystemControlForegroundBaseMediumHighBrush}" CornerRadius="2" />
               <TextBlock Classes="secondary" Text="Subagents" FontSize="{DynamicResource ActivityLabelSize}" />
             </StackPanel>
           </Grid>
@@ -95,8 +95,8 @@
                     ToolTip.Tip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}">
                 <TextBlock Text="{Binding Label}" Width="{DynamicResource ActivityDateWidth}" />
                 <Grid Grid.Column="1" Height="11" VerticalAlignment="Center" DataContextChanged="SetBarWidths">
-                  <Border Background="{DynamicResource Chart}" />
-                  <Border Grid.Column="1" Background="{DynamicResource Agent}" />
+                  <Border Background="{DynamicResource AccentButtonBackground}" />
+                  <Border Grid.Column="1" Background="{DynamicResource SystemControlForegroundBaseMediumHighBrush}" />
                 </Grid>
                 <TextBlock Grid.Column="2" Classes="number" Text="{Binding Main}" />
                 <TextBlock Grid.Column="3" Classes="number" Text="{Binding Agents}" />
@@ -106,7 +106,7 @@
           </ListBox.ItemTemplate>
         </ListBox>
       </Grid>
-      <Border x:Name="LinkedPane" Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0">
+      <Border x:Name="LinkedPane" Grid.Column="1" BorderBrush="{DynamicResource SystemControlBackgroundBaseLowBrush}" BorderThickness="1,0,0,0">
         <Grid RowDefinitions="36,27,*">
           <Border Classes="strip">
             <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="7">
@@ -134,7 +134,7 @@
                 <Grid Classes="cells" ColumnDefinitions="1.32*,0.59*,1.23*,0.72*,Auto" Background="Transparent"
                       ToolTip.Tip="{Binding Hint}" AutomationProperties.Name="{Binding Hint}">
                   <TextBlock Text="{Binding Time}" />
-                  <TextBlock Grid.Column="1" Text="{Binding Role}" Foreground="{DynamicResource Muted}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Role}" Foreground="{DynamicResource SystemControlForegroundBaseMediumHighBrush}" />
                   <TextBlock Grid.Column="2" Text="{Binding Model}" />
                   <TextBlock Grid.Column="3" Text="{Binding Effort}" />
                   <TextBlock Grid.Column="4" Text="{Binding Tokens}" TextAlignment="Right" Width="{DynamicResource ActivityTokenWidth}" />

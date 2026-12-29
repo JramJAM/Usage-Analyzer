@@ -13,7 +13,7 @@ The app reads local session history without changing it. It works offline and ne
 3. Select a project row to see its counts in the **Inspector** and its sessions below the report. Choose **Filter to project** to keep that project selected as you switch views.
 4. Press **F5** or select the refresh button to pick up new activity.
 
-On Windows the app follows your light or dark app setting, accent color and contrast theme. Change them in Windows **Settings → Personalization**. The app adjusts accent shades for readability.
+On Windows the app follows your light or dark app setting, accent color and contrast theme. Change them in Windows **Settings → Personalization**. The workspace uses system and Fluent colors and updates when your appearance settings change.
 
 The examples below use fictional projects and sample counts.
 
