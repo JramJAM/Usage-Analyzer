@@ -27,14 +27,21 @@ To open the desktop app from source, run
 
 ## Check appearance and theme files
 
-The Windows and Linux builds embed the same tracked `assets/JAM Themes.json`
-and include a byte-identical standalone copy at `app/JAM Themes.json`.
-Keep both synchronized with the canonical Theme Builder asset. The picker
-uses the embedded data to initialize an independent collection under
+Both platforms load only `app/JAM Themes.json` beside the launcher. The
+project copies `assets/JAM Themes.json` into the development output and the
+packaging script puts it at the same relative path in each distribution.
+Startup and opening the picker append unseen IDs to an independent collection under
 `JAM Usage Analyzer/appearance-v2/` in local application data on Windows
 or the XDG configuration directory on Linux. The versioned directory
 isolates older catalogs. Only a legacy built-in mode can carry over.
 Keep this directory name stable across upgrades.
+
+The private `jamDefaultThemes` array tracks all offered IDs, including
+collisions and removed variants. Unmarked existing libraries use
+`jamLegacyDefaults` and a fixed set of original ID fingerprints so a later
+bundle cannot restore deleted originals. These markers stay out of exports.
+A missing or invalid bundle leaves the personal library usable. If the
+library itself is invalid, writes are blocked until the user repairs it.
 
 The suite checks a first upgrade, a second launch, removal, custom records,
 preview sorting, metadata, conflicts, validation and each export format.

@@ -100,7 +100,7 @@ public partial class App : Application
             palettes = new(paletteFolder);
             if (SelectedPalette == null) return;
         }
-        if (SelectedPalette is { } current && Palettes.Warning == null)
+        if (SelectedPalette is { } current && Palettes.ProfileAvailable)
         {
             var updated = Palettes.Find(current.Id);
             if (updated == null) { ChoosePalette(null); return; }

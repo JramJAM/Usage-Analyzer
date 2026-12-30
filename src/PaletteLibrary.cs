@@ -140,50 +140,94 @@ internal sealed partial class PaletteLibrary
     private JsonObject metadata = new();
     private Dictionary<string, AppPalette> byId = new(StringComparer.OrdinalIgnoreCase);
     internal IReadOnlyList<AppPalette> Themes { get; private set; } = [];
-    internal string? Warning { get; }
+    private readonly string? profileError;
+    private readonly string? bundleWarning;
+    internal string? Warning => profileError ?? bundleWarning;
+    internal bool ProfileAvailable => profileError == null;
+    internal static string BundlePath => Path.Combine(AppContext.BaseDirectory, "app", "JAM Themes.json");
 
     // The versioned directory is the migration boundary. Never open, merge or
     // rewrite an earlier local catalog or Theme Builder's shared settings.
     internal static string Profile(string folder) => Path.Combine(folder, "appearance-v2");
 
-    internal PaletteLibrary(string? folder)
+    internal PaletteLibrary(string? folder, string? bundlePath = null)
     {
-        using var defaults = typeof(PaletteLibrary).Assembly.GetManifestResourceStream("UsageAnalyzer.Themes")
-            ?? throw new InvalidDataException("Missing embedded themes.");
-        var bytes = new byte[defaults.Length];
-        defaults.ReadExactly(bytes);
-        var bundled = Parse(bytes, false, out metadata);
-        SetThemes(bundled);
-        if (folder == null) return;
+        var offered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        bool legacy = false;
+        bool migrate = false;
+        if (folder != null)
+        {
+            string directory = Profile(folder);
+            path = Path.Combine(directory, "color-themes.json");
+            try
+            {
+                if (new DirectoryInfo(directory).LinkTarget != null) throw new InvalidDataException();
+                original = Read(path);
+                var saved = Parse(original, false, out metadata);
+                SetThemes(saved);
+                if (metadata["jamDefaultThemes"] is JsonArray history)
+                {
+                    foreach (var value in history)
+                    {
+                        if (value is not JsonValue node || !node.TryGetValue<string>(out var id) ||
+                            string.IsNullOrWhiteSpace(id) || id.Trim() != id) throw new InvalidDataException();
+                        offered.Add(id);
+                    }
+                    legacy = metadata["jamLegacyDefaults"]?.GetValue<bool>() ?? false;
+                }
+                else
+                {
+                    // A saved, unmarked library (including an empty one) has
+                    // already been offered the original generation of IDs.
+                    if (metadata.ContainsKey("jamDefaultThemes") && metadata["jamDefaultThemes"]?.GetValue<bool>() != true)
+                        throw new InvalidDataException();
+                    legacy = migrate = true;
+                }
+            }
+            catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { }
+            catch (Exception e) when (FileError(e))
+            {
+                profileError = "Cannot read saved color themes. Check color-themes.json in Usage Analyzer’s settings and reopen the picker.";
+                return;
+            }
+        }
 
-        string directory = Profile(folder);
-        path = Path.Combine(directory, "color-themes.json");
+        AppPalette[] bundled;
         try
         {
-            if (new DirectoryInfo(directory).LinkTarget != null) throw new InvalidDataException();
-            original = Read(path);
-            var saved = Parse(original, false, out var extra);
-            metadata = extra;
-            SetThemes(saved);
+            bundled = Parse(Read(bundlePath ?? BundlePath), false, out var extra);
+            if (original == null)
+            {
+                metadata = extra;
+                metadata.Remove("jamLegacyDefaults");
+            }
         }
-        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { }
         catch (Exception e) when (FileError(e))
         {
-            Warning = "Cannot read saved color themes. Check color-themes.json in Usage Analyzer’s settings and reopen the picker.";
+            bundleWarning = "Cannot read app/JAM Themes.json. Restore a valid collection and reopen Color themes.";
+            // An import while the bundle is unavailable must still create a
+            // fresh profile, not a legacy one. Leave existing profiles alone.
+            if (original == null) metadata["jamDefaultThemes"] = new JsonArray();
             return;
         }
 
-        // Record offered IDs independently of installed IDs so a later bundle
-        // can add new themes without resurrecting a removed variant.
-        var offered = metadata["jamDefaultThemes"] is JsonArray previous
-            ? previous.OfType<JsonValue>().Select(v => v.GetValueKind() == JsonValueKind.String ? v.ToString() : "")
-                .ToHashSet(StringComparer.OrdinalIgnoreCase)
-            : bundled.Select(t => t.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var added = bundled.Where(t => offered.Add(t.Id) && Find(t.Id) == null).ToArray();
+        int previousCount = offered.Count;
+        var additions = new List<AppPalette>();
+        foreach (var theme in bundled)
+        {
+            // Remember collisions too. Removing a customized copy afterwards
+            // must never install the bundled version on the next launch.
+            if (!offered.Add(theme.Id) || Find(theme.Id) != null) continue;
+            if (legacy && LegacyDefaults.Contains(theme.Id)) continue;
+            additions.Add(theme);
+        }
+        if (original != null && !migrate && previousCount == offered.Count) return;
+        if (legacy) metadata["jamLegacyDefaults"] = true;
         metadata["jamDefaultThemes"] = new JsonArray(offered.Order(StringComparer.OrdinalIgnoreCase)
             .Select(id => JsonValue.Create(id)).ToArray());
-        if (added.Length != 0) SetThemes([.. Themes, .. added]);
-        if (original == null) Warning = Save(bundled);
+        AppPalette[] updated = [.. Themes, .. additions];
+        if (path == null) SetThemes(updated);
+        else profileError = Save(updated);
     }
 
     private void SetThemes(AppPalette[] items)
@@ -271,7 +315,7 @@ internal sealed partial class PaletteLibrary
 
     internal async Task<string> ImportAsync(string file)
     {
-        if (Warning != null) return Warning;
+        if (profileError != null) return profileError;
         AppPalette[] incoming;
         try { incoming = await Task.Run(() => Parse(Read(file), true, out _)); }
         catch (Exception e) when (FileError(e))
@@ -295,7 +339,7 @@ internal sealed partial class PaletteLibrary
 
     private string? Save(AppPalette[] items)
     {
-        if (Warning != null) return Warning;
+        if (profileError != null) return profileError;
         if (path == null) return "No settings folder is available.";
         try
         {

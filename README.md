@@ -25,7 +25,7 @@ The examples below use fictional projects and sample counts.
 
 ### Choose a color theme
 
-Select the **palette** to the right of the toolbar sun or moon. The first time you open **Color themes**, you’ll see **System Default** and 13 themes, each with a light and a dark version. Usage Analyzer has its own copy. If you used an older version, your previous themes stay in their original location. You can import them again.
+Select the **palette** to the right of the toolbar sun or moon. The first time you open **Color themes**, you’ll see **System Default** and the themes supplied with the app. Usage Analyzer keeps your personal library separately. If you used an older version, your previous themes stay in their original location. You can import them again.
 
 1. Select the sun or moon **on a card** to preview its other version. The check mark and the message at the bottom tell you which version is applied.
 2. Select the **card itself** to apply the version you see. The other paired cards follow the new mode. Cards appear in alphabetical order, so a card can move if its versions have different names.
@@ -49,6 +49,12 @@ Open **Color themes → Add/remove themes**. Each row shows one version with its
 - **Export whole collection…** saves all your themes in one JSON file. Use a new filename or an empty folder to avoid a conflict.
 
 ![Your themes showing separate light and dark rows with Add themes, Export whole collection, Export and Remove buttons](docs/screenshots/manager.png)
+
+### Update the supplied themes
+
+To add new themes for everyone using a portable copy, replace **JAM Themes.json** in the **app** folder beside the launcher with a collection exported from JAM Theme Builder. Keep the same filename, including capital letters. Reopen **Color themes** or restart Usage Analyzer.
+
+Usage Analyzer adds only new theme IDs. It keeps your current selection, edits and custom themes. Versions you removed stay removed, even if the file brings them back. To restore one deliberately, use **Add themes…**.
 
 ### Switch views
 
@@ -140,6 +146,8 @@ Use the portable folder for your operating system. Keep the launcher and its low
 No installer or administrator access is required. The source repository has no published download yet.
 
 ## Troubleshooting
+
+- **New themes are missing** — Check that **app/JAM Themes.json** is a valid collection. If it’s missing or damaged, you can still use your saved themes. Restore the file and reopen **Color themes**. A changed name or color on an existing ID won’t replace your copy.
 
 - **No session logs found** — Open **Data source**, check the folder, and choose a local Codex home or a history folder. A project’s source folder usually contains no Codex logs.
 - **No usage in this selection** — Choose **All time**, **All projects** and **All models**. Some logs have no token records. Refresh after Codex finishes a turn.

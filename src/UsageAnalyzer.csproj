@@ -20,7 +20,8 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <InternalsVisibleTo Include="UsageAnalyzer.Tests" />
     <AssemblyMetadata Include="License" Value="MIT + Commons Clause" />
-    <EmbeddedResource Include="../assets/JAM Themes.json" LogicalName="UsageAnalyzer.Themes" />
+    <None Include="../assets/JAM Themes.json" Link="app/JAM Themes.json"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
     <EmbeddedResource Include="../LICENSE" LogicalName="UsageAnalyzer.License" />
   </ItemGroup>
 </Project>

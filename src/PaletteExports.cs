@@ -13,7 +13,13 @@ internal sealed partial class PaletteLibrary
     private byte[] Serialize(IEnumerable<AppPalette> themes, bool library = false)
     {
         var document = metadata.DeepClone().AsObject();
-        if (!library) document.Remove("jamDefaultThemes");
+        if (!library)
+        {
+            document.Remove("jamDefaultThemes");
+            document.Remove("jamLegacyDefaults");
+            document.Remove("jamThemeLinks");
+            document.Remove("jamThemeNames");
+        }
         document.Insert(0, "Source", "https://github.com/JramJAM");
         document["themes"] = new JsonArray(themes.Select(t => t.Record.DeepClone()).ToArray());
         var bytes = JsonSerializer.SerializeToUtf8Bytes(document, new JsonSerializerOptions { WriteIndented = true });

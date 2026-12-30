@@ -20,23 +20,28 @@ internal static class PaletteLibraryTests
     {
         string saved = Path.Combine(PaletteLibrary.Profile(folder), "color-themes.json");
         var oldFile = Path.Combine(folder, "color-themes.json");
-        var oldTheme = new PaletteLibrary(null).Themes.First().Record.DeepClone();
+        var bundle = new PaletteLibrary(null);
+        Check(bundle.Warning == null && !typeof(App).Assembly.GetManifestResourceNames()
+            .Any(name => name.Contains("Themes", StringComparison.OrdinalIgnoreCase)),
+            "Load the external catalog, without an embedded theme resource.");
+        await CheckUpdates(Path.Combine(folder, "updates"), bundle);
+        var oldTheme = bundle.Themes.First().Record.DeepClone();
         oldTheme["id"] = "retired-custom";
         var old = new JsonObject { ["themes"] = new JsonArray(oldTheme), ["jamDefaultThemes"] = true }.ToJsonString();
         File.WriteAllText(oldFile, old);
         File.WriteAllText(Path.Combine(folder, "appearance.txt"), "theme:retired-custom");
         string source = Path.Combine(folder, "sample.json");
         var library = new PaletteLibrary(folder);
-        var first = library.Themes.First();
+        var first = library.Themes.First(t => !t.Dark && library.Partner(t) != null);
         var second = library.Partner(first)!;
         Check(second != null && first.Dark != second.Dark && library.Partner(second) == first,
             "Bundled pairs should work in both directions.");
         var fresh = new PaletteLibrary(Path.Combine(folder, "fresh"));
-        Check(library.Themes.Count == 26 && library.CreatePreviews(true).Count == 13 &&
-            library.Themes.All(t => library.Partner(t) != null) && library.Find("retired-custom") == null &&
+        Check(library.Themes.Select(t => t.Id).SequenceEqual(bundle.Themes.Select(t => t.Id)) &&
+            library.Find("retired-custom") == null &&
             File.ReadAllText(saved) == File.ReadAllText(Path.Combine(PaletteLibrary.Profile(Path.Combine(folder, "fresh")), "color-themes.json")) &&
             fresh.Themes.Select(t => t.Id).SequenceEqual(library.Themes.Select(t => t.Id)),
-            "Fresh and upgraded installations must start with only the thirteen canonical pairs.");
+            "Fresh and upgraded installations must start with only the external defaults.");
         var preferences = new ModePreference(folder);
         preferences.Read(out string? id);
         Check(id == null && File.ReadAllText(oldFile) == old, "Keep the old collection separate and ignore its selected theme.");
@@ -49,12 +54,12 @@ internal static class PaletteLibraryTests
         Check(modePreference.Read() == Avalonia.Styling.ThemeVariant.Dark, "Read the legacy mode only once.");
         var cards = library.CreatePreviews(true);
         var card = cards.Single(p => p.Current == second);
-        Check(card.Alternate == first && cards.All(c => c.Current.Dark) &&
+        Check(card.Alternate == first && cards.All(c => c.Alternate == null || c.Current.Dark) &&
             cards.Select(c => c.Current.Name).SequenceEqual(cards.Select(c => c.Current.Name).Order(StringComparer.CurrentCultureIgnoreCase)),
             "Open in app mode, sorted by displayed name.");
         card.Toggle();
         Check(card.Current == first && !card.FollowMode(true) && library.CreatePreviews(true, cards).Any(c => c.Current == first)
-            && library.CreatePreviews(true).All(c => c.Current.Dark), "Previews are local to one picker.");
+            && library.CreatePreviews(true).All(c => c.Alternate == null || c.Current.Dark), "Previews are local to one picker.");
 
         JsonObject Sample(string id, string appearance, string partner)
         {
@@ -95,7 +100,7 @@ internal static class PaletteLibraryTests
             "A removal must persist without hiding the remaining theme.");
         var document = JsonNode.Parse(File.ReadAllText(saved))!.AsObject();
         preferences.Read(out id);
-        Check(document["jamDefaultThemes"]!.AsArray().Count == 26 && library.Find(id)?.Name == "Example" &&
+        Check(document["jamDefaultThemes"]!.AsArray().Count == bundle.Themes.Count && library.Find(id)?.Name == "Example" &&
             File.ReadAllText(oldFile) == old && File.ReadAllText(Path.Combine(folder, "appearance.txt")) == "theme:retired-custom",
             "A second launch must preserve additions, removals and selection without touching legacy files.");
         CheckSource(saved);
@@ -163,6 +168,108 @@ internal static class PaletteLibraryTests
         library = new PaletteLibrary(folder);
         library.Remove(first.Id);
         Check(library.Warning != null && File.ReadAllText(saved) == "{", "Never overwrite an unreadable library.");
+    }
+
+    private static async Task CheckUpdates(string folder, PaletteLibrary bundle)
+    {
+        Directory.CreateDirectory(folder);
+        string external = Path.Combine(folder, "JAM Themes.json");
+        string profile = PaletteLibrary.Profile(folder);
+        string saved = Path.Combine(profile, "color-themes.json");
+        PaletteLibrary Open() => new(folder, external);
+        JsonNode Variant(string id, string? partner, bool dark)
+        {
+            var copy = bundle.Themes.First().Record.DeepClone().AsObject();
+            copy["id"] = id;
+            copy["appearance"] = dark ? "dark" : "light";
+            if (partner == null) copy.Remove("pairedThemeId");
+            else copy["pairedThemeId"] = partner;
+            return copy;
+        }
+        void Publish(params JsonNode[] variants) =>
+            File.WriteAllText(external, new JsonObject
+            {
+                ["themes"] = new JsonArray(variants.Select(t => t.DeepClone()).ToArray())
+            }.ToJsonString());
+
+        var day = Variant("Day", "night", false);
+        var night = Variant("Night", "DAY", true);
+        var custom = Variant("Custom", null, false);
+        custom["name"] = "My edit";
+        var collision = Variant("CUSTOM", null, true);
+        // Historical identifiers, independent of which records ship today.
+        const string lightId = "421D13B7-38D0-4E08-B97B-F294AF775769";
+        const string darkId = "c4fe5895-fa42-44d0-bf1d-f25469ddeae5";
+        var original = Variant(lightId, darkId, false);
+        var partial = Variant(darkId, lightId, true);
+
+        Check(Open().Warning != null && Open().Themes.Count == 0 && !File.Exists(saved),
+            "No fallback on a fresh install without a catalog.");
+        Publish(original, partial);
+        var library = Open();
+        library.Remove(lightId);
+        var source = Path.Combine(folder, "custom.json");
+        File.WriteAllText(source, custom.ToJsonString());
+        await library.ImportAsync(source);
+        var preferences = new ModePreference(folder);
+        preferences.Save(Avalonia.Styling.ThemeVariant.Default, "Custom");
+        var before = CheckSource(saved);
+        before["extension"] = "keep";
+        File.WriteAllText(saved, before.ToJsonString());
+
+        Publish(original, collision, day, night);
+        library = Open();
+        preferences.Read(out var selected);
+        Check(library.Themes.Select(t => t.Id).SequenceEqual([darkId, "Custom", "Day", "Night"]) &&
+            library.Find(selected)?.Name == "My edit" && library.Partner(library.Find("night")!)?.Id == "Day" &&
+            library.Partner(library.Find(darkId)!) == null, "Append new IDs without replacing or restoring variants.");
+        var merged = CheckSource(saved);
+        Check(merged["extension"]!.ToString() == "keep" && merged["themes"]!.AsArray().Count == 4 &&
+            merged["jamDefaultThemes"]!.AsArray().Count == 5, "Persist additions and collisions immediately.");
+        var snapshot = File.ReadAllBytes(saved);
+        File.SetLastWriteTimeUtc(saved, DateTime.UnixEpoch.AddDays(1));
+        var stamp = File.GetLastWriteTimeUtc(saved);
+        Publish();
+        Check(Open().Themes.Count == 4, "A smaller distribution cannot remove user themes.");
+        Publish(day, night, original, collision);
+        Check(Open().Themes.Count == 4 && File.GetLastWriteTimeUtc(saved) == stamp, "No write on an unchanged offer.");
+        File.WriteAllText(external, "{");
+        Check(Open().Warning != null && Open().Find(selected)?.Name == "My edit", "Corrupt bundle preserves selection.");
+        File.Delete(external);
+        library = Open();
+        Check(library.Warning != null && File.ReadAllBytes(saved).SequenceEqual(snapshot),
+            "Unavailable bundles cannot rewrite a valid profile.");
+        foreach (var theme in library.Themes) library.Remove(theme.Id);
+        Check(CheckSource(saved)["themes"]!.AsArray().Count == 0, "Library remains writable without the bundle.");
+        Publish(day, night, collision, original, partial);
+        Check(Open().Themes.Count == 0, "A restored bundle cannot resurrect a cleared catalog.");
+        Publish(Variant("Later", null, false));
+        Check(Open().Themes.Single().Id == "Later", "Recover and append later releases.");
+
+        // Simulate an unmarked, cleared installation upgrading directly to
+        // an expanded collection with some original IDs temporarily absent.
+        File.WriteAllText(saved, """{"themes":[],"extension":"original"}""");
+        Publish(original, day, night);
+        Check(Open().Themes.Select(t => t.Id).SequenceEqual(["Day", "Night"]),
+            "An unmarked profile gets only genuinely new IDs on its first upgrade.");
+        Publish(original, partial);
+        library = Open();
+        Check(library.Themes.Count == 2 && CheckSource(saved)["extension"]!.ToString() == "original",
+            "Original IDs absent at migration must stay removed when reintroduced.");
+        string export = Path.Combine(folder, "user.json");
+        library.Export(export, PaletteExport.Collection);
+        var result = CheckSource(export);
+        Check(!result.ContainsKey("jamDefaultThemes") && !result.ContainsKey("jamLegacyDefaults"),
+            "Never export private upgrade markers.");
+
+        string broken = """{"themes":[],"jamDefaultThemes":[null]}""";
+        File.WriteAllText(saved, broken);
+        Check(Open().Warning != null && File.ReadAllText(saved) == broken, "Do not overwrite invalid history.");
+        File.Delete(external);
+        File.Delete(saved);
+        await Open().ImportAsync(source);
+        Publish(original);
+        Check(Open().Themes.Count == 2, "Import before first successful bundle read must not trigger legacy migration.");
     }
 
     private static JsonObject CheckSource(string path)

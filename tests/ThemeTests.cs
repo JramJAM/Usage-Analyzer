@@ -113,16 +113,17 @@ internal static class ThemeTests
         Click(window.PaletteButton);
         var picker = window.OwnedWindows.OfType<PalettePicker>().Single();
         picker.UpdateLayout();
-        var first = (PaletteCard)picker.Choices.Children[0];
-        Check(picker.Choices.Children.Count == 13 && first.Preview.Current.Name == "Apple" &&
-            picker.Choices.Children.Cast<PaletteCard>().All(c => c.Preview.Current.Dark), "Show sorted dark pairs.");
+        var cards = picker.Choices.Children.Cast<PaletteCard>();
+        var first = cards.First(c => c.Preview.Alternate != null);
+        Check(cards.Select(c => c.Preview.Current.Id).SequenceEqual(app.Palettes.CreatePreviews(true).Select(c => c.Current.Id))
+            && cards.All(c => c.Preview.Alternate == null || c.Preview.Current.Dark), "Show sorted dark pairs.");
         first.Variant.Focus();
         picker.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
         picker.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
         Check(!first.Preview.Current.Dark && app.SelectedPalette == null && window.ActualThemeVariant == ThemeVariant.Dark,
             "The preview switch must leave the current appearance untouched.");
         Click(first.Option);
-        Check(picker.Choices.Children.Cast<PaletteCard>().All(c => !c.Preview.Current.Dark),
+        Check(cards.All(c => c.Preview.Alternate == null || !c.Preview.Current.Dark),
             "Applying the preview changes other paired cards to the same mode.");
         Click(first.Variant);
         Check(!first.Check.IsVisible && !app.SelectedPalette!.Dark, "Hide the check while previewing its partner.");
@@ -139,7 +140,7 @@ internal static class ThemeTests
         Check(manager.Rows.ItemCount == app.Palettes.Themes.Count, "Expose individual variants in the manager.");
         await capture(manager, "manager", 1);
         var buttons = manager.Rows.GetVisualDescendants().OfType<Button>().ToArray();
-        var export = buttons.First(b => Equals(b.Content, "Export…"));
+        var export = buttons.First(b => Equals(b.Content, "Export…") && b.DataContext is PaletteRow row && row.Theme == theme);
         Click(export);
         Check(export.ContextMenu?.Items.Count == 3, "Offer single, linked and split exports.");
         export.ContextMenu!.Close();
@@ -171,7 +172,7 @@ internal static class ThemeTests
         File.WriteAllText(importFile, new System.Text.Json.Nodes.JsonObject
             { ["themes"] = new System.Text.Json.Nodes.JsonArray(sunrise, sunset) }.ToJsonString());
         await manager.Import(importFile);
-        first = (PaletteCard)picker.Choices.Children[0];
+        first = cards.Single(c => c.Preview.Current == theme);
         Click(manager.Dismiss);
         var renamed = (PaletteCard)picker.Choices.Children.Last();
         Check(renamed.Preview.Current.Id == "zulu", "Order pairs by the displayed name.");
