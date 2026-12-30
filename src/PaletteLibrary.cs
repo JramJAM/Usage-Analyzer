@@ -135,106 +135,74 @@ internal sealed class PalettePreview(AppPalette current, AppPalette? alternate, 
 internal sealed partial class PaletteLibrary
 {
     private const int MaxBytes = 16 * 1024 * 1024;
-    private readonly string? path;
-    private byte[]? original;
-    private JsonObject metadata = new();
-    private Dictionary<string, AppPalette> byId = new(StringComparer.OrdinalIgnoreCase);
-    internal IReadOnlyList<AppPalette> Themes { get; private set; } = [];
-    private readonly string? profileError;
-    private readonly string? bundleWarning;
-    internal string? Warning => profileError ?? bundleWarning;
-    internal bool ProfileAvailable => profileError == null;
-    internal static string BundlePath => Path.Combine(AppContext.BaseDirectory, "app", "JAM Themes.json");
-
-    // The versioned directory is the migration boundary. Never open, merge or
-    // rewrite an earlier local catalog or Theme Builder's shared settings.
+    internal static string BundlePath => Path.Combine(AppContext.BaseDirectory, "app", "assets", "JAM Themes.json");
     internal static string Profile(string folder) => Path.Combine(folder, "appearance-v2");
 
-    internal PaletteLibrary(string? folder, string? bundlePath = null)
+    private sealed class Collection
     {
-        var offered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        bool legacy = false;
-        bool migrate = false;
-        if (folder != null)
+        internal readonly string? FileName;
+        internal byte[]? Original;
+        internal JsonObject Metadata = new();
+        internal AppPalette[] Items = [];
+        internal readonly string? Error;
+
+        internal Collection(string? file)
         {
-            string directory = Profile(folder);
-            path = Path.Combine(directory, "color-themes.json");
+            FileName = file;
+            if (file == null) return;
             try
             {
-                if (new DirectoryInfo(directory).LinkTarget != null) throw new InvalidDataException();
-                original = Read(path);
-                var saved = Parse(original, false, out metadata);
-                SetThemes(saved);
-                if (metadata["jamDefaultThemes"] is JsonArray history)
-                {
-                    foreach (var value in history)
-                    {
-                        if (value is not JsonValue node || !node.TryGetValue<string>(out var id) ||
-                            string.IsNullOrWhiteSpace(id) || id.Trim() != id) throw new InvalidDataException();
-                        offered.Add(id);
-                    }
-                    legacy = metadata["jamLegacyDefaults"]?.GetValue<bool>() ?? false;
-                }
-                else
-                {
-                    // A saved, unmarked library (including an empty one) has
-                    // already been offered the original generation of IDs.
-                    if (metadata.ContainsKey("jamDefaultThemes") && metadata["jamDefaultThemes"]?.GetValue<bool>() != true)
-                        throw new InvalidDataException();
-                    legacy = migrate = true;
-                }
+                if (new DirectoryInfo(Path.GetDirectoryName(file)!).LinkTarget != null)
+                    throw new InvalidDataException();
+                Original = Read(file);
+                Items = Parse(Original, false, out Metadata);
             }
             catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { }
             catch (Exception e) when (FileError(e))
             {
-                profileError = "Cannot read saved color themes. Check color-themes.json in Usage Analyzer’s settings and reopen the picker.";
-                return;
+                Error = $"Cannot read {Path.GetFileName(file)}. Check the file and reopen Color themes.";
             }
         }
 
-        AppPalette[] bundled;
-        try
+        internal bool Unchanged()
         {
-            bundled = Parse(Read(bundlePath ?? BundlePath), false, out var extra);
-            if (original == null)
-            {
-                metadata = extra;
-                metadata.Remove("jamLegacyDefaults");
-            }
+            if (FileName == null || Error != null && Original == null) return true;
+            if (Original == null) return !Path.Exists(FileName) && new FileInfo(FileName).LinkTarget == null;
+            return Read(FileName).AsSpan().SequenceEqual(Original);
         }
-        catch (Exception e) when (FileError(e))
-        {
-            bundleWarning = "Cannot read app/JAM Themes.json. Restore a valid collection and reopen Color themes.";
-            // An import while the bundle is unavailable must still create a
-            // fresh profile, not a legacy one. Leave existing profiles alone.
-            if (original == null) metadata["jamDefaultThemes"] = new JsonArray();
-            return;
-        }
-
-        int previousCount = offered.Count;
-        var additions = new List<AppPalette>();
-        foreach (var theme in bundled)
-        {
-            // Remember collisions too. Removing a customized copy afterwards
-            // must never install the bundled version on the next launch.
-            if (!offered.Add(theme.Id) || Find(theme.Id) != null) continue;
-            if (legacy && LegacyDefaults.Contains(theme.Id)) continue;
-            additions.Add(theme);
-        }
-        if (original != null && !migrate && previousCount == offered.Count) return;
-        if (legacy) metadata["jamLegacyDefaults"] = true;
-        metadata["jamDefaultThemes"] = new JsonArray(offered.Order(StringComparer.OrdinalIgnoreCase)
-            .Select(id => JsonValue.Create(id)).ToArray());
-        AppPalette[] updated = [.. Themes, .. additions];
-        if (path == null) SetThemes(updated);
-        else profileError = Save(updated);
     }
 
-    private void SetThemes(AppPalette[] items)
+    private readonly Collection defaults;
+    private readonly Collection personal;
+    private readonly Dictionary<string, AppPalette> byId = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<AppPalette> personalThemes = [];
+    internal IReadOnlyList<AppPalette> Themes { get; private set; } = [];
+    internal string? Warning => defaults.Error == null ? personal.Error :
+        personal.Error == null ? defaults.Error : defaults.Error + " " + personal.Error;
+    internal bool BundleValid => defaults.Original != null && defaults.Error == null;
+
+    internal PaletteLibrary(string? folder, string? bundlePath = null)
     {
-        byId = items.ToDictionary(t => t.Id, StringComparer.OrdinalIgnoreCase);
-        Themes = items;
+        defaults = new(bundlePath ?? BundlePath);
+        personal = new(folder == null ? null : Path.Combine(folder, "User Themes.json"));
+        Merge();
     }
+
+    private void Merge()
+    {
+        byId.Clear();
+        personalThemes.Clear();
+        foreach (var theme in defaults.Items) byId.Add(theme.Id, theme);
+        foreach (var theme in personal.Items)
+        {
+            byId[theme.Id] = theme;
+            personalThemes.Add(theme);
+        }
+        Themes = byId.Values.ToArray();
+    }
+
+    internal bool IsPersonal(AppPalette theme) => personalThemes.Contains(theme);
+    private Collection Owner(AppPalette theme) => IsPersonal(theme) ? personal : defaults;
 
     internal AppPalette? Find(string? id) => id == null ? null : byId.GetValueOrDefault(id);
 
@@ -315,7 +283,7 @@ internal sealed partial class PaletteLibrary
 
     internal async Task<string> ImportAsync(string file)
     {
-        if (profileError != null) return profileError;
+        if (personal.Error != null) return personal.Error;
         AppPalette[] incoming;
         try { incoming = await Task.Run(() => Parse(Read(file), true, out _)); }
         catch (Exception e) when (FileError(e))
@@ -323,10 +291,13 @@ internal sealed partial class PaletteLibrary
             return "Could not add themes. Choose a valid Theme Builder JSON file up to 16 MiB.";
         }
         if (incoming.Length == 0) return "This collection has no themes.";
-        var added = incoming.Where(t => Find(t.Id) == null).ToArray();
+        // Keep existing personal IDs. Allow a distinct override without copying
+        // unchanged defaults into the personal file on a round trip.
+        var added = incoming.Where(t => Find(t.Id) is not { } existing ||
+            !IsPersonal(existing) && !JsonNode.DeepEquals(t.Record, existing.Record)).ToArray();
         int skipped = incoming.Length - added.Length;
-        if (added.Length == 0) return $"Skipped {skipped}. All theme IDs are already in your library.";
-        if (Save([.. Themes, .. added]) is string error) return error;
+        if (added.Length == 0) return $"Skipped {skipped}. All themes are already in your library.";
+        if (Save(personal, [.. personal.Items, .. added]) is string error) return error;
         return (added.Length == 1 ? "Added 1 theme." : $"Added {added.Length} themes.") +
             (skipped == 0 ? "" : $" Skipped {skipped} existing {(skipped == 1 ? "ID" : "IDs")}.");
     }
@@ -334,50 +305,74 @@ internal sealed partial class PaletteLibrary
     internal string Remove(string id)
     {
         if (Find(id) is not { } match) return "Choose a theme in your library.";
-        return Save(Themes.Where(t => t != match).ToArray()) ?? "Theme removed.";
+        var owner = Owner(match);
+        return Save(owner, owner.Items.Where(t => t != match).ToArray()) ?? "Theme removed.";
     }
 
-    private string? Save(AppPalette[] items)
+    private string? Save(Collection owner, AppPalette[] items)
     {
-        if (profileError != null) return profileError;
-        if (path == null) return "No settings folder is available.";
+        if (owner.Error != null) return owner.Error;
+        if (owner.FileName is not { } path) return "No settings folder is available.";
         try
         {
-            var bytes = Serialize(items, library: true);
-            string directory = Path.GetDirectoryName(path)!;
-            var folder = OperatingSystem.IsWindows() ? Directory.CreateDirectory(directory) :
-                Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-            if ((folder.Attributes & FileAttributes.ReparsePoint) != 0) throw new InvalidDataException();
-            var temp = Path.Combine(folder.FullName, Path.GetRandomFileName());
-            bool created = false;
+            var bytes = Serialize(items, owner.Metadata);
+            // Serialize the snapshot check and replacement across app windows.
+            using var gate = new Mutex(false, "JAMUsageAnalyzer.ThemeCollections");
             try
             {
-                using (var output = CreateTemporary(temp))
-                {
-                    created = true;
-                    output.Write(bytes);
-                    output.Flush(flushToDisk: true);
-                }
-                if (original == null) File.Move(temp, path);
-                else
-                {
-                    if ((File.GetAttributes(path) & (FileAttributes.ReadOnly | FileAttributes.ReparsePoint)) != 0)
-                        throw new UnauthorizedAccessException();
-                    using var current = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
-                    if (!ReadCurrent(current).AsSpan().SequenceEqual(original))
-                        return "The library changed on disk. Reopen the picker before editing themes.";
-                    File.Replace(temp, path, null);
-                }
-                created = false;
+                if (!gate.WaitOne(TimeSpan.FromSeconds(2))) return "Another window is saving themes. Try again.";
             }
-            finally { if (created) File.Delete(temp); }
-            original = bytes;
-            SetThemes(items);
+            catch (AbandonedMutexException) { /* Acquired. Check the disk snapshot as usual. */ }
+            try
+            {
+                // A new personal override can change which file owns a default.
+                if (!owner.Unchanged() || owner == defaults && !personal.Unchanged())
+                    return "The library changed on disk. Reopen the picker before editing themes.";
+                Replace(path, bytes, owner.Original);
+            }
+            finally { gate.ReleaseMutex(); }
+            owner.Original = bytes;
+            owner.Items = items;
+            Merge();
             return null;
         }
         catch (Exception e) when (FileError(e))
         {
-            return "Could not save color themes. Check Usage Analyzer’s settings folder and reopen the picker.";
+            return $"Could not save {Path.GetFileName(path)}. Check write permissions and reopen Color themes.";
         }
+    }
+
+    private static void Replace(string path, byte[] bytes, byte[]? original)
+    {
+        var directory = Path.GetDirectoryName(path)!;
+        if (original == null)
+        {
+            if (OperatingSystem.IsWindows()) Directory.CreateDirectory(directory);
+            else Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+        if (new DirectoryInfo(directory).LinkTarget != null) throw new InvalidDataException();
+        string temp = Path.Combine(directory, Path.GetRandomFileName());
+        bool created = false;
+        try
+        {
+            using (var output = CreateTemporary(temp))
+            {
+                created = true;
+                output.Write(bytes);
+                output.Flush(flushToDisk: true);
+            }
+            if (original == null) File.Move(temp, path);
+            else
+            {
+                if ((File.GetAttributes(path) & (FileAttributes.ReadOnly | FileAttributes.ReparsePoint)) != 0)
+                    throw new UnauthorizedAccessException();
+                using var current = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.Read | FileShare.Delete);
+                if (!ReadCurrent(current).AsSpan().SequenceEqual(original)) throw new IOException();
+                if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(temp, File.GetUnixFileMode(path));
+                File.Replace(temp, path, null);
+            }
+            created = false;
+        }
+        finally { if (created) File.Delete(temp); }
     }
 }

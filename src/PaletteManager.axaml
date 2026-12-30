@@ -7,7 +7,7 @@
     <StackPanel Spacing="6">
       <TextBlock Text="Your themes" FontSize="22" FontWeight="SemiBold" />
       <TextBlock Classes="secondary" TextWrapping="Wrap"
-                 Text="Add a JSON theme or collection to Usage Analyzer. Existing IDs are skipped and original files stay unchanged." />
+                 Text="Imports go to User Themes.json. Removing a theme edits the file shown in its row." />
       <WrapPanel>
         <Button x:Name="Add" Margin="0,0,8,0" Classes="accent" Content="Add themes…" Click="Choose" Padding="12,7" />
         <Button x:Name="Whole" Content="Export whole collection…" Click="ExportAll" Padding="12,7"

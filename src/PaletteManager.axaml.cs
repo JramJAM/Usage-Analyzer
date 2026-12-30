@@ -6,12 +6,13 @@ using Avalonia.Platform.Storage;
 
 namespace UsageAnalyzer;
 
-internal sealed record PaletteRow(AppPalette Theme)
+internal sealed record PaletteRow(AppPalette Theme, bool Personal)
 {
     public string Name => Theme.Name.ReplaceLineEndings(" ");
-    public string Detail => $"{Theme.Mode} · {Theme.Id.ReplaceLineEndings(" ")}";
+    public string FileName => Personal ? "User Themes.json" : "JAM Themes.json";
+    public string Detail => $"{Theme.Mode} · {FileName} · {Theme.Id.ReplaceLineEndings(" ")}";
     public string ExportAction => $"Export {Name}, {Theme.Mode} ({Theme.Id})";
-    public string Action => $"Remove {Name}, {Theme.Mode} ({Theme.Id})";
+    public string Action => $"Remove {Name}, {Theme.Mode} ({Theme.Id}) from {FileName}";
 }
 
 public partial class PaletteManager : Window
@@ -35,7 +36,8 @@ public partial class PaletteManager : Window
 
     private void Populate(string? message)
     {
-        Rows.ItemsSource = app.Palettes.Themes.Select(theme => new PaletteRow(theme)).ToArray();
+        Rows.ItemsSource = app.Palettes.Themes.OrderBy(theme => theme.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(theme => new PaletteRow(theme, app.Palettes.IsPersonal(theme))).ToArray();
         Reset(message);
     }
 
@@ -107,8 +109,9 @@ public partial class PaletteManager : Window
     {
         if (sender is not Button { DataContext: PaletteRow row }) return;
         pending = row.Theme;
-        Prompt.Text = $"Remove “{row.Name}” ({row.Detail}) from Usage Analyzer? The original file stays unchanged." +
-            (app.SelectedPalette?.Id == pending.Id ? " This will restore System Default." : "");
+        Prompt.Text = $"Remove from {row.FileName}? " +
+            (row.Personal ? "" : "This affects everyone using this portable copy. ") +
+            $"“{row.Name}” ({row.Theme.Mode}, {row.Theme.Id})";
         ToolTip.SetTip(Prompt, Prompt.Text);
         Status.Text = "";
         Rows.IsEnabled = Whole.IsEnabled = Add.IsEnabled = false;
@@ -123,8 +126,10 @@ public partial class PaletteManager : Window
         var message = app.Palettes.Remove(pending.Id);
         if (before != app.Palettes.Themes)
         {
-            if (app.SelectedPalette?.Id == pending.Id) message = "Theme removed. System Default selected.";
+            bool active = app.SelectedPalette == pending;
             app.RefreshPalettes();
+            if (active) message = app.SelectedPalette == null ? "Theme removed. System Default selected." :
+                "Personal theme removed. The supplied version is now selected.";
         }
         Populate(message);
     }

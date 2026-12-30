@@ -25,7 +25,7 @@ The examples below use fictional projects and sample counts.
 
 ### Choose a color theme
 
-Select the **palette** to the right of the toolbar sun or moon. The first time you open **Color themes**, you’ll see **System Default** and the themes supplied with the app. Usage Analyzer keeps your personal library separately. If you used an older version, your previous themes stay in their original location. You can import them again.
+Select the **palette** to the right of the toolbar sun or moon. You’ll see **System Default** first, followed by supplied and personal themes together in alphabetical order. Older combined libraries stay in their original location. You can import themes from them again.
 
 1. Select the sun or moon **on a card** to preview its other version. The check mark and the message at the bottom tell you which version is applied.
 2. Select the **card itself** to apply the version you see. The other paired cards follow the new mode. Cards appear in alphabetical order, so a card can move if its versions have different names.
@@ -43,8 +43,8 @@ With the keyboard, press **Tab** to reach a preview button and **Space** to swit
 
 Open **Color themes → Add/remove themes**. Each row shows one version with its own ID.
 
-- **Add themes…** opens a local JSON theme or collection from JAM Theme Builder or Usage Analyzer. Existing IDs are skipped. To restore missing built-in themes, choose **JAM Themes.json** inside the portable app’s **app** folder.
-- **Remove…** asks you to confirm. Removing the active version restores System Default. Its partner stays available. Changes affect only Usage Analyzer and leave the original files untouched.
+- **Add themes…** opens a local JSON theme or collection from JAM Theme Builder or Usage Analyzer. The first successful import creates **User Themes.json** in your Usage Analyzer settings folder. A personal theme takes priority over a supplied theme with the same ID. Imports skip IDs you already have in your personal file and unchanged copies of supplied themes.
+- **Remove…** asks you to confirm. It deletes that version from the file shown in its row. Removing a supplied theme affects everyone using this portable copy. Removing a personal version reveals any supplied version with the same ID. If the selected ID is gone, the app returns to System Default.
 - **Export…** beside a row lets you save that version with **Export theme…**. For a pair, choose **Export light and dark together…** for one file or **Export light and dark separately…** for two files in a folder. Import both files to restore the link. You can also right-click a card to export the displayed version or pair.
 - **Export whole collection…** saves all your themes in one JSON file. Use a new filename or an empty folder to avoid a conflict.
 
@@ -52,9 +52,9 @@ Open **Color themes → Add/remove themes**. Each row shows one version with its
 
 ### Update the supplied themes
 
-To add new themes for everyone using a portable copy, replace **JAM Themes.json** in the **app** folder beside the launcher with a collection exported from JAM Theme Builder. Keep the same filename, including capital letters. Reopen **Color themes** or restart Usage Analyzer.
+To change the supplied themes, replace **app/assets/JAM Themes.json** in the portable folder with a collection exported from JAM Theme Builder. Keep the same filename, including capital letters. Reopen **Color themes** or restart Usage Analyzer.
 
-Usage Analyzer adds only new theme IDs. It keeps your current selection, edits and custom themes. Versions you removed stay removed, even if the file brings them back. To restore one deliberately, use **Add themes…**.
+The replacement file determines the entire supplied list, including names and colors. Replacing it can bring back themes you removed. Your personal file stays separate.
 
 ### Switch views
 
@@ -147,7 +147,7 @@ No installer or administrator access is required. The source repository has no p
 
 ## Troubleshooting
 
-- **New themes are missing** — Check that **app/JAM Themes.json** is a valid collection. If it’s missing or damaged, you can still use your saved themes. Restore the file and reopen **Color themes**. A changed name or color on an existing ID won’t replace your copy.
+- **New themes are missing** — Check that **app/assets/JAM Themes.json** is a valid collection. If it’s missing or damaged, you can still use and import personal themes. Restore the file and reopen **Color themes**.
 
 - **No session logs found** — Open **Data source**, check the folder, and choose a local Codex home or a history folder. A project’s source folder usually contains no Codex logs.
 - **No usage in this selection** — Choose **All time**, **All projects** and **All models**. Some logs have no token records. Refresh after Codex finishes a turn.

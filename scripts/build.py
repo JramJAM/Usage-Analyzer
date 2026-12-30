@@ -15,6 +15,7 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "JAM Usage Analyzer"
 PROJECT = "src/UsageAnalyzer.csproj"
+THEMES = Path("app/assets/JAM Themes.json")
 
 
 def assemble(system, work):
@@ -43,7 +44,8 @@ def assemble(system, work):
         (folder / launcher).chmod(0o755)
     for name in ("README.md", "LICENSE", "THIRD-PARTY-NOTICES.txt"):
         shutil.copy2(ROOT / name, support / name)
-    shutil.copy2(ROOT / "assets" / "JAM Themes.json", support / "JAM Themes.json")
+    (folder / THEMES).parent.mkdir()
+    shutil.copy2(ROOT / "assets" / THEMES.name, folder / THEMES)
     manual = (support / "README.md").read_text(encoding="utf-8")
     images = set(re.findall(r"!\[[^\]]*\]\((docs/screenshots/[a-zA-Z0-9_-]+\.png)\)", manual))
     if not images or len(images) != manual.count("](docs/screenshots/"):
@@ -67,6 +69,9 @@ def install(folder, launcher, target):
         if dest.parent.resolve() != dest.parent:
             raise SystemExit(f"Refusing to write through a redirected directory {dest.parent}")
         dest.parent.mkdir(parents=True, exist_ok=True)
+        # Users can edit or clear the portable collection in place.
+        if relative == THEMES and (dest.exists() or dest.is_symlink()):
+            continue
         with TemporaryDirectory(dir=dest.parent) as stage:
             staged = Path(stage) / relative.name
             shutil.copy2(folder / relative, staged)
@@ -92,8 +97,16 @@ def main():
                    DOTNET_BUNDLE_EXTRACT_BASE_DIR=str(profile / "bundle"))
         subprocess.run([str(folder / launcher), "--check-install"],
                        check=True, timeout=60, cwd=profile, env=env)
+        existing = target / THEMES
+        if existing.is_symlink() or existing.parent.resolve() != existing.parent:
+            raise SystemExit("Refusing to follow a redirected theme collection")
+        original = existing.read_bytes() if existing.exists() else None
         install(folder, launcher, target)
+        if original is not None and existing.read_bytes() != original:
+            raise SystemExit("Installed themes changed during the build")
         for source in folder.rglob("*"):
+            if source == folder / THEMES and original is not None:
+                continue
             if source.is_file() and not filecmp.cmp(source, target / source.relative_to(folder), shallow=False):
                 raise SystemExit(f"Installed file differs from the checked copy: {source.name}")
     print(f"Built and checked {target / launcher}")

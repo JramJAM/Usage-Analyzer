@@ -43,9 +43,9 @@ public partial class App : Application
     private ModePreference? preference;
     private ResourceDictionary? overrides;
     private ThemeVariant? suspendedMode;
-    private string? paletteFolder;
+    private string? paletteFolder, paletteBundle;
     private PaletteLibrary? palettes;
-    internal PaletteLibrary Palettes => palettes ??= new(paletteFolder);
+    internal PaletteLibrary Palettes => palettes ??= new(paletteFolder, paletteBundle);
     internal AppPalette? SelectedPalette { get; private set; }
     internal bool HighContrast => suspendedMode != null;
     internal ThemeVariant? PreferredMode => suspendedMode ?? RequestedThemeVariant;
@@ -55,11 +55,12 @@ public partial class App : Application
     private static ThemeVariant Variant(AppPalette? palette) => palette == null
         ? ThemeVariant.Default : palette.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
 
-    internal void LoadAppearance(string? folder, PlatformColorValues? colors)
+    internal void LoadAppearance(string? folder, PlatformColorValues? colors, string? bundle = null)
     {
         preference = folder == null ? null : new ModePreference(folder);
         paletteFolder = folder;
-        palettes = new(folder);
+        paletteBundle = bundle;
+        palettes = new(folder, bundle);
         string? id = null;
         var mode = preference?.Read(out id) ?? ThemeVariant.Default;
         SelectedPalette = id == null ? null : Palettes.Find(id);
@@ -97,10 +98,10 @@ public partial class App : Application
     {
         if (reload)
         {
-            palettes = new(paletteFolder);
+            palettes = new(paletteFolder, paletteBundle);
             if (SelectedPalette == null) return;
         }
-        if (SelectedPalette is { } current && Palettes.ProfileAvailable)
+        if (SelectedPalette is { } current)
         {
             var updated = Palettes.Find(current.Id);
             if (updated == null) { ChoosePalette(null); return; }

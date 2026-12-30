@@ -104,9 +104,11 @@ internal static class ThemeTests
         string home = Environment.GetEnvironmentVariable("CODEX_HOME")!;
         var shared = Path.Combine(home, "theme-builder");
         var local = Path.Combine(home, "settings");
+        var bundle = Path.Combine(home, "picker-defaults.json");
+        File.Copy(PaletteLibrary.BundlePath, bundle);
         var dark = new PlatformColorValues { ThemeVariant = PlatformThemeVariant.Dark };
         var contrast = new PlatformColorValues { ContrastPreference = ColorContrastPreference.High };
-        app.LoadAppearance(local, colors);
+        app.LoadAppearance(local, colors, bundle);
         app.RequestedThemeVariant = ThemeVariant.Dark;
         var original = Read("SystemControlPageBackgroundChromeLowBrush");
         var row = window.Rows.SelectedItem;
@@ -146,7 +148,7 @@ internal static class ThemeTests
         export.ContextMenu!.Close();
         var remove = buttons.First(b => Equals(b.Content, "Remove…"));
         Click(remove);
-        Check(manager.Confirm.IsVisible && !manager.Rows.IsEnabled, "Confirm before removing a theme.");
+        Check(manager.Confirm.IsVisible && !manager.Rows.IsEnabled && manager.Prompt.Text!.Contains("JAM Themes.json"), "Confirm before removing a theme.");
         Click(manager.Cancel);
         Check(!manager.Confirm.IsVisible && !Directory.Exists(shared), "Cancelling must leave the catalog untouched.");
         var importFile = Path.Combine(home, "sample-theme.json");
@@ -158,7 +160,7 @@ internal static class ThemeTests
         int count = picker.Choices.Children.Count;
         await manager.Import(importFile);
         Check(picker.Choices.Children.Count == count + 1 &&
-            new PaletteLibrary(local).Find("test-custom") != null && app.SelectedPalette == theme,
+            new PaletteLibrary(local, bundle).Find("test-custom") != null && app.SelectedPalette == theme,
             "Imports update the local library and the open picker without changing the selection.");
         var sunrise = sample.DeepClone();
         sunrise["name"] = "Alpha";
@@ -193,7 +195,7 @@ internal static class ThemeTests
         Check(app.SelectedPalette == app.Palettes.Partner(theme) && window.Sun.IsVisible, "Switch within a pair.");
         await capture(window, "themed-light", 1);
         Click(window.AppearanceButton);
-        app.LoadAppearance(local, dark);
+        app.LoadAppearance(local, dark, bundle);
         Check(app.SelectedPalette?.Id == theme.Id && app.RequestedThemeVariant == ThemeVariant.Dark,
             "Keep a custom selection when the desktop matches on restart.");
         app.ApplyContrast(contrast);
@@ -216,7 +218,16 @@ internal static class ThemeTests
         Check(app.SelectedPalette == null && app.RequestedThemeVariant == ThemeVariant.Default,
             "Right-click restores System Default.");
         app.ChoosePalette(app.Palettes.Find(theme.Id));
-        var external = new PaletteLibrary(local);
+        var changed = theme.Record.DeepClone();
+        changed["name"] = "Updated default";
+        changed["swatches"]!["s1"] = "#012345";
+        File.WriteAllText(bundle, new System.Text.Json.Nodes.JsonObject
+            { ["themes"] = new System.Text.Json.Nodes.JsonArray(changed) }.ToJsonString());
+        app.RefreshPalettes(reload: true);
+        Check(app.SelectedPalette?.Name == "Updated default" && app.SelectedPalette.Swatch("s1") == "#012345",
+            "Reload edits to the selected default by ID.");
+        File.Copy(PaletteLibrary.BundlePath, bundle, overwrite: true);
+        var external = new PaletteLibrary(local, bundle);
         external.Remove(theme.Id);
         Click(window.PaletteButton);
         picker = window.OwnedWindows.OfType<PalettePicker>().Single();
@@ -237,6 +248,23 @@ internal static class ThemeTests
             app.RequestedThemeVariant == ThemeVariant.Light, "Unpaired themes switch to a built-in mode.");
         Click(picker.SystemChoice);
         Check(app.SelectedPalette == null && picker.SystemCheck.IsVisible, "Select System Default from the picker.");
+        Click(picker.Done);
+        app.ChoosePalette(app.Palettes.Find("test-custom"));
+        foreach (string? contents in new[] { "{", """{"themes":[]}""", null })
+        {
+            if (contents == null) File.Delete(bundle);
+            else File.WriteAllText(bundle, contents);
+            app.RefreshPalettes(reload: true);
+            Check(app.SelectedPalette?.Id == "test-custom", "Keep a personal selection on reload.");
+            app.LoadAppearance(local, colors, bundle);
+            Check(app.SelectedPalette?.Id == "test-custom", "Keep a personal selection on restart.");
+        }
+        File.Delete(Path.Combine(local, "User Themes.json"));
+        Click(window.PaletteButton);
+        picker = window.OwnedWindows.OfType<PalettePicker>().Single();
+        Check(picker.Choices.Children.Count == 0 && picker.SystemCheck.IsVisible && app.SelectedPalette == null &&
+            app.ToggleMode() && app.ToggleMode(), "Missing files leave System Default and both built-in modes.");
+        Click(picker.SystemChoice);
         Click(picker.Done);
         app.LoadAppearance(local, colors);
         app.RequestedThemeVariant = ThemeVariant.Dark;

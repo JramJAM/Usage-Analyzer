@@ -10,16 +10,16 @@ internal enum PaletteExport { Single, Pair, Separate, Collection }
 
 internal sealed partial class PaletteLibrary
 {
-    private byte[] Serialize(IEnumerable<AppPalette> themes, bool library = false)
+    private JsonObject CombinedMetadata()
+    {
+        var fields = defaults.Metadata.DeepClone().AsObject();
+        foreach (var field in personal.Metadata) fields[field.Key] = field.Value?.DeepClone();
+        return fields;
+    }
+
+    private static byte[] Serialize(IEnumerable<AppPalette> themes, JsonObject metadata)
     {
         var document = metadata.DeepClone().AsObject();
-        if (!library)
-        {
-            document.Remove("jamDefaultThemes");
-            document.Remove("jamLegacyDefaults");
-            document.Remove("jamThemeLinks");
-            document.Remove("jamThemeNames");
-        }
         document.Insert(0, "Source", "https://github.com/JramJAM");
         document["themes"] = new JsonArray(themes.Select(t => t.Record.DeepClone()).ToArray());
         var bytes = JsonSerializer.SerializeToUtf8Bytes(document, new JsonSerializerOptions { WriteIndented = true });
@@ -51,20 +51,24 @@ internal sealed partial class PaletteLibrary
     {
         if (!MainWindow.IsLocal(destination)) throw new IOException("Choose a local destination.");
         var files = new List<(string Target, byte[] Bytes)>();
-        if (kind == PaletteExport.Collection) files.Add((destination, Serialize(Themes)));
+        if (kind == PaletteExport.Collection) files.Add((destination, Serialize(Themes, CombinedMetadata())));
         else if (theme == null || Find(theme.Id) != theme) throw new InvalidDataException("Choose a theme again.");
-        else if (kind == PaletteExport.Single) files.Add((destination, Serialize([theme])));
+        else if (kind == PaletteExport.Single) files.Add((destination, Serialize([theme], Owner(theme).Metadata)));
         else
         {
             var other = Partner(theme) ?? throw new InvalidDataException("Choose a linked theme.");
             AppPalette[] pair = theme.Dark ? [other, theme] : [theme, other];
-            if (kind == PaletteExport.Pair) files.Add((destination, Serialize(pair)));
+            if (kind == PaletteExport.Pair)
+            {
+                var metadata = Owner(theme) == Owner(other) ? Owner(theme).Metadata : CombinedMetadata();
+                files.Add((destination, Serialize(pair, metadata)));
+            }
             else foreach (var item in pair)
             {
                 string stem = string.Equals(theme.Name, other.Name, StringComparison.OrdinalIgnoreCase)
                     ? $"{item.Name} {item.Mode}" : item.Name;
                 if (!Portable(stem)) throw new IOException("A theme name cannot be used as a filename. Export it individually.");
-                files.Add((Path.Combine(destination, stem + ".json"), Serialize([item])));
+                files.Add((Path.Combine(destination, stem + ".json"), Serialize([item], Owner(item).Metadata)));
             }
         }
 
@@ -74,6 +78,10 @@ internal sealed partial class PaletteLibrary
         {
             if (!target.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
                 throw new IOException("Choose a JSON filename.");
+            var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            if (new[] { defaults, personal }.Any(c => c.FileName != null &&
+                string.Equals(Path.GetFullPath(c.FileName), Path.GetFullPath(target), comparison)))
+                throw new IOException("Choose a filename outside the two working collections.");
             if (Path.Exists(target) || new FileInfo(target).LinkTarget != null)
                 throw new IOException("A file already exists. Choose another name or folder.");
         }

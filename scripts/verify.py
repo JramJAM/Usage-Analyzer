@@ -33,6 +33,8 @@ def check_external_catalog(path, command, profile, env):
     try:
         path.write_text(json.dumps(collection, ensure_ascii=False), encoding="utf-8")
         subprocess.run(command, cwd=profile, env=env, timeout=60, check=True)
+        path.write_bytes(b'{"themes":[]}')
+        subprocess.run(command, cwd=profile, env=env, timeout=60, check=True)
         for state in ("malformed", "missing"):
             if state == "malformed":
                 path.write_bytes(b'{"themes":[')
@@ -54,11 +56,13 @@ def check_package(work, system, version):
     # Only unpack the archive just created from assemble's allowlist.
     shutil.unpack_archive(archive, extracted)
     copy = extracted / NAME
-    themes = Path("app") / "JAM Themes.json"
+    themes = Path("app/assets/JAM Themes.json")
     if (copy / themes).read_bytes() != (ROOT / "assets" / themes.name).read_bytes():
         raise SystemExit("Packaged themes differ from the source collection")
     expected = {p.relative_to(folder) for p in folder.rglob("*") if p.is_file()}
     actual = {p.relative_to(copy) for p in extracted.rglob("*") if p.is_file()}
+    if list(copy.rglob(themes.name)) != [copy / themes]:
+        raise SystemExit("The package must have only one default collection")
     if actual != expected or not windows and not os.access(copy / launcher, os.X_OK):
         raise SystemExit("Archive layout or executable permissions changed")
     profile = work / "profile"
@@ -71,9 +75,8 @@ def check_package(work, system, version):
         if target != copy:
             target.mkdir(parents=True)
             (target / launcher).write_bytes(b"old")
-            (target / "app").mkdir()
-            (target / themes).write_bytes(b"old themes")
-            sentinels = (target / "preserve.txt", target / "app" / "personal.json")
+            (target / themes).parent.mkdir(parents=True)
+            sentinels = (target / "preserve.txt", target / "app" / "personal.json", target / "app" / themes.name)
             for sentinel in sentinels:
                 sentinel.write_bytes(b"keep")
             install(copy, launcher, target)
@@ -86,6 +89,12 @@ def check_package(work, system, version):
         if target == copy:
             check_external_catalog(target / themes, command, profile, env)
         subprocess.run(command, env=env, cwd=profile, timeout=60, check=True)
+        if target != copy:
+            custom = b'{"themes":[],"note":"keep"}'
+            (target / themes).write_bytes(custom)
+            install(copy, launcher, target)
+            if (target / themes).read_bytes() != custom:
+                raise SystemExit("Local rebuild overwrote customized defaults")
     output = ROOT / "dist/packages" / archive.name
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as stage:
