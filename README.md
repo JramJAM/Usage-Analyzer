@@ -25,7 +25,7 @@ The examples below use fictional projects and sample counts.
 
 ### Choose a color theme
 
-Select the **palette** to the right of the toolbar sun or moon. You’ll see **System Default** first, followed by supplied and personal themes together in alphabetical order. Older combined libraries stay in their original location. You can import themes from them again.
+Select the **palette** to the right of the toolbar sun or moon. You’ll see **System Default** first, followed by supplied and personal themes together in alphabetical order. Each card shows a miniature Chart View with a token graph and project bars in that theme’s colors. Usage Analyzer ignores older combined libraries and leaves them untouched. You can import themes from them yourself.
 
 1. Select the sun or moon **on a card** to preview its other version. The check mark and the message at the bottom tell you which version is applied.
 2. Select the **card itself** to apply the version you see. The other paired cards follow the new mode. Cards appear in alphabetical order, so a card can move if its versions have different names.
@@ -41,7 +41,7 @@ With the keyboard, press **Tab** to reach a preview button and **Space** to swit
 
 ### Add, remove or export themes
 
-Open **Color themes → Add/remove themes**. Each row shows one version with its own ID.
+Open **Color themes → Add/remove themes**. Each row shows one version with its ID and the file it belongs to.
 
 - **Add themes…** opens a local JSON theme or collection from JAM Theme Builder or Usage Analyzer. The first successful import creates **User Themes.json** in your Usage Analyzer settings folder. A personal theme takes priority over a supplied theme with the same ID. Imports skip IDs you already have in your personal file and unchanged copies of supplied themes.
 - **Remove…** asks you to confirm. It deletes that version from the file shown in its row. Removing a supplied theme affects everyone using this portable copy. Removing a personal version reveals any supplied version with the same ID. If the selected ID is gone, the app returns to System Default.
@@ -54,7 +54,12 @@ Open **Color themes → Add/remove themes**. Each row shows one version with its
 
 To change the supplied themes, replace **app/assets/JAM Themes.json** in the portable folder with a collection exported from JAM Theme Builder. Keep the same filename, including capital letters. Reopen **Color themes** or restart Usage Analyzer.
 
-The replacement file determines the entire supplied list, including names and colors. Replacing it can bring back themes you removed. Your personal file stays separate.
+The replacement file determines the entire supplied list, including names and colors. Replacing it can bring back themes you removed. Your personal themes stay available even if the supplied file is missing or damaged. If both files are missing, you can still use System Default, switch between light and dark, or import themes.
+
+To back up your personal themes, copy **User Themes.json** from the following folder after your first import.
+
+- **Windows** — Enter `%LOCALAPPDATA%\JAM Usage Analyzer` in the File Explorer address bar.
+- **Linux** — Open `~/.config/JAM Usage Analyzer` or the **JAM Usage Analyzer** folder under `$XDG_CONFIG_HOME` if you set it.
 
 ### Switch views
 
@@ -138,12 +143,11 @@ Select **Export CSV**, choose a local folder, and save the file with a `.csv` ex
 
 ## Installation
 
-Use the portable folder for your operating system. Keep the launcher and its lowercase `app` folder together.
+1. Open the [latest JAM Usage Analyzer release](https://github.com/JramJAM/Usage-Analyzer/releases/latest). Under **Assets**, download **JAM.Usage.Analyzer-Windows** ending in **.zip** for Windows or **JAM.Usage.Analyzer-Linux** ending in **.tar.gz** for Linux. Each filename includes the release date. Skip the source code archives.
+2. Extract the entire archive to a folder you can write to. Keep the launcher beside its lowercase **app** folder, which contains this guide, its pictures and the supplied themes.
+3. On Windows, open **JAM Usage Analyzer.exe**. On Linux, open **JAM Usage Analyzer**. If necessary, allow it to run as a program in your file manager’s permissions settings.
 
-- On Windows, open **JAM Usage Analyzer.exe**.
-- On Linux, open **JAM Usage Analyzer**. If necessary, allow the file to run as a program in your file manager’s permissions settings.
-
-No installer or administrator access is required. The source repository has no published download yet.
+No installer or administrator access is required. To update, close the app and extract the new download into a fresh folder. Your personal themes stay in your settings folder. If you changed the supplied themes and want to keep those changes, copy **app/assets/JAM Themes.json** from your previous folder into the same location in the new one.
 
 ## Troubleshooting
 
